@@ -123,6 +123,61 @@
         var(--bg-app);
       background-attachment: fixed;
     }
+    .day-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 16px; font-size: 12px; font-weight: 700; color: #1e3a8a; background: linear-gradient(90deg, rgba(59,130,246,0.16), rgba(99,102,241,0.06)); border-top: 1px solid rgba(59,130,246,0.25); border-bottom: 1px solid rgba(59,130,246,0.15); position: sticky; top: 0; z-index: 2; backdrop-filter: blur(4px); }
+    html.dark-mode .day-head { color: #bfdbfe; }
+    .upi-row { padding: 12px 16px; }
+    @media (max-width: 1023px) { .upi-row { padding: 10px 12px; } .upi-card { border: 1px solid rgba(59,130,246,0.22); border-radius: 16px; padding: 12px; background: rgba(255,255,255,0.55); box-shadow: 0 2px 10px rgba(30,58,138,0.06); } html.dark-mode .upi-card { background: rgba(15,23,42,0.4); } }
+    .fab-add { position: fixed; right: 18px; bottom: 22px; z-index: 40; width: 62px; height: 62px; border-radius: 999px; border: 0; color: #fff; font-size: 32px; font-weight: 400; line-height: 1; background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 10px 26px rgba(79,70,229,0.45); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform .12s ease; }
+    .fab-add:active { transform: scale(0.94); }
+    .fab-add.hidden-fab { display: none; }
+    .pchip { display: inline-flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; border-radius: 12px; border: 1.5px solid; text-align: left; cursor: pointer; line-height: 1.2; transition: transform .1s ease; }
+    .pchip:active { transform: scale(0.97); }
+    .pchip-name { font-size: 12px; font-weight: 800; }
+    .pchip-l4 { font-weight: 700; opacity: .6; font-size: 10.5px; }
+    .pchip-sub { font-size: 10.5px; font-weight: 700; opacity: .85; margin-top: 1px; }
+    .pchip-overdue { background: rgba(225,29,72,0.10); border-color: rgba(225,29,72,0.55); color: #be123c; }
+    .pchip-partial { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.55); color: #b45309; }
+    .pchip-new { background: rgba(100,116,139,0.10); border-color: rgba(100,116,139,0.4); color: #334155; }
+    .pchip-done { background: rgba(16,185,129,0.10); border-color: rgba(16,185,129,0.45); color: #047857; }
+    .pchip-none { background: rgba(99,102,241,0.08); border-color: rgba(99,102,241,0.3); color: #4338ca; }
+    html.dark-mode .pchip-overdue { color: #fda4af; } html.dark-mode .pchip-partial { color: #fcd34d; } html.dark-mode .pchip-new { color: #cbd5e1; } html.dark-mode .pchip-done { color: #6ee7b7; } html.dark-mode .pchip-none { color: #c7d2fe; }
+    .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 999px; margin-right: 4px; vertical-align: middle; }
+    .payee-confirm { margin-top: 10px; padding: 10px 12px; border-radius: 14px; border: 2px solid rgba(16,185,129,0.45); background: linear-gradient(135deg, rgba(16,185,129,0.10), rgba(59,130,246,0.05)); }
+    .pc-box { padding: 6px; border-radius: 10px; background: rgba(255,255,255,0.65); }
+    html.dark-mode .pc-box { background: rgba(15,23,42,0.5); }
+    .pc-l { font-size: 10px; font-weight: 800; opacity: .7; text-transform: uppercase; }
+    .pc-v { font-size: 13px; font-weight: 900; }
+    .qa-btn { padding: 6px 10px; border-radius: 10px; border: 1.5px solid rgba(37,99,235,0.45); background: rgba(37,99,235,0.08); color: #1d4ed8; font-size: 12px; font-weight: 800; cursor: pointer; }
+    html.dark-mode .qa-btn { color: #93c5fd; }
+    .recon-row { cursor: pointer; }
+    .recon-row.recon-open { background: rgba(168,85,247,0.07) !important; }
+    .recon-caret { display: inline-block; width: 12px; color: #9333ea; }
+    .recon-bar { height: 9px; border-radius: 999px; background: rgba(148,163,184,0.25); overflow: hidden; }
+    .recon-bar > div { height: 100%; border-radius: 999px; transition: width .3s ease; }
+    .bar-green { background: linear-gradient(90deg, #10b981, #059669); } .bar-amber { background: linear-gradient(90deg, #f59e0b, #f97316); } .bar-red { background: linear-gradient(90deg, #fb7185, #e11d48); }
+    .recon-detail { margin: 0 16px 14px; padding: 10px 12px; border-radius: 14px; border: 1px dashed rgba(147,51,234,0.45); background: rgba(255,255,255,0.6); }
+    html.dark-mode .recon-detail { background: rgba(15,23,42,0.45); }
+    .recon-slot + .recon-slot { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(147,51,234,0.18); }
+    .pay-now-btn { padding: 7px 11px; border-radius: 10px; border: 0; background: linear-gradient(90deg, #059669, #0d9488); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(5,150,105,0.3); }
+    .ocr-status { font-size: 11.5px; font-weight: 800; margin-top: 6px; min-height: 0; }
+    .ocr-status:empty { display: none; }
+    .ocr-busy { color: #2563eb; } .ocr-ok { color: #047857; } .ocr-warn { color: #b45309; }
+    .glance-card { text-align: left; padding: 10px 12px; border-radius: 16px; border: 2px solid transparent; cursor: pointer; transition: transform .12s ease; }
+    .glance-card:active { transform: scale(0.98); }
+    .glance-label { font-size: 11px; font-weight: 900; letter-spacing: .02em; }
+    .glance-val { font-size: 18px; font-weight: 900; margin-top: 2px; }
+    .glance-sub { font-size: 10.5px; font-weight: 700; opacity: .8; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-blue { background: linear-gradient(135deg, rgba(59,130,246,.16), rgba(59,130,246,.05)); border-color: rgba(59,130,246,.35); color: #1d4ed8; }
+    .g-indigo { background: linear-gradient(135deg, rgba(99,102,241,.16), rgba(99,102,241,.05)); border-color: rgba(99,102,241,.35); color: #4338ca; }
+    .g-purple { background: linear-gradient(135deg, rgba(168,85,247,.16), rgba(236,72,153,.05)); border-color: rgba(168,85,247,.35); color: #7e22ce; }
+    .g-rose { background: linear-gradient(135deg, rgba(244,63,94,.18), rgba(244,63,94,.05)); border-color: rgba(244,63,94,.45); color: #be123c; }
+    .g-green { background: linear-gradient(135deg, rgba(16,185,129,.16), rgba(16,185,129,.05)); border-color: rgba(16,185,129,.35); color: #047857; }
+    html.dark-mode .g-blue { color: #93c5fd; } html.dark-mode .g-indigo { color: #c7d2fe; } html.dark-mode .g-purple { color: #d8b4fe; } html.dark-mode .g-rose { color: #fda4af; } html.dark-mode .g-green { color: #6ee7b7; }
+    .tool-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 12px; font-size: 12px; font-weight: 800; border: 1px solid rgba(99,102,241,0.3); background: rgba(99,102,241,0.08); color: #4338ca; cursor: pointer; }
+    .tool-btn:hover { background: rgba(99,102,241,0.16); }
+    .tool-btn-green { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); color: #047857; }
+    html.dark-mode .tool-btn { color: #c7d2fe; } html.dark-mode .tool-btn-green { color: #6ee7b7; }
+    .tool-badge { background: #e11d48; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 10px; line-height: 16px; }
     .row-menu-btn { width: 36px; height: 34px; border-radius: 10px; border: 1px solid rgba(147,51,234,0.35); background: rgba(147,51,234,0.08); color: #7e22ce; font-size: 20px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .row-menu-btn:hover { background: rgba(147,51,234,0.18); }
     html.dark-mode .row-menu-btn { color: #d8b4fe; }
@@ -162,8 +217,8 @@
     #cardUpiPayouts > div:nth-child(2) { background: linear-gradient(90deg, rgba(59,130,246,0.12), rgba(99,102,241,0.04)) !important; }
     #cardTargetRecon > div:nth-child(2) { background: linear-gradient(90deg, rgba(168,85,247,0.14), rgba(236,72,153,0.05)) !important; }
     #cardBatches > div:nth-child(2) { background: linear-gradient(90deg, rgba(16,185,129,0.14), rgba(20,184,166,0.05)) !important; }
-    #cardTargetRecon #payeeReconList > div:nth-child(even) { background: rgba(168,85,247,0.06); }
-    #cardUpiPayouts #upiPayoutsList > div:nth-child(even) { background: rgba(59,130,246,0.05); }
+
+
     .part-divider { display: flex; align-items: center; gap: 10px; margin: 4px 2px; font-size: 11px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; }
     .part-divider > span:first-child { color: #2563eb; white-space: nowrap; }
     .part-divider > span:last-child { color: #9333ea; white-space: nowrap; }
@@ -272,8 +327,10 @@
     </div>
   </header>
 
+  <button type="button" id="fabAddUpi" class="fab-add hidden-fab" onclick="window.openAddUpiModal()" title="Add UPI payment" aria-label="Add UPI payment">＋</button>
+
   <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl border border-indigo-500/40 flex items-center gap-2.5">
+  <div id="toastBanner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-2xl border border-indigo-500/40 flex items-center gap-2.5">
     <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
     </span>
@@ -350,10 +407,13 @@
             </div>
           </div>
         </div>
-        <span class="px-3 py-1.5 rounded-xl bg-indigo-600/10 border border-indigo-500/25 text-indigo-600 text-xs font-extrabold">
-          Party Statement View
-        </span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="window.shareSummaryWhatsApp()" class="tool-btn tool-btn-green" title="Share summary on WhatsApp">💬 <span>Share</span></button>
+        </div>
       </div>
+
+      <!-- AT A GLANCE -->
+      <div id="glanceStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
 
       <!-- TOP 5 KPI SUMMARY CARDS -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
@@ -570,9 +630,24 @@
       </div>
       <form onsubmit="window.submitAddUpi(event)" class="p-5 space-y-4">
         <input type="hidden" id="editUpiEntryId">
+        <div class="p-3 rounded-2xl border-2 border-dashed border-blue-400/60" style="background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(16,185,129,0.06));">
+          <label class="block text-xs font-extrabold text-blue-600 mb-1">📷 Payment Screenshot — attach first, details fill automatically</label>
+          <input type="file" id="inpUpiFile" accept="image/*" onchange="window.previewSelectedImage(this, 'upiUploadPreviewWrap', 'upiUploadPreviewImg'); window.readUpiScreenshot(this);"
+            class="w-full text-xs theme-text-muted file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-blue-600 file:text-white cursor-pointer">
+          <div id="ocrStatus" class="ocr-status"></div>
+          <div id="upiUploadPreviewWrap" class="hidden mt-2 p-2 rounded-xl surface-subtle border flex items-center justify-center">
+            <img id="upiUploadPreviewImg" src="" alt="Preview" class="max-h-28 rounded-lg object-contain">
+          </div>
+        </div>
         <div>
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500 mb-1.5">Quick-Select Target Payee</div>
-          <div id="savedPayeeChips" class="flex flex-wrap gap-1.5"></div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500">Quick-Select Target Payee</div>
+            <button type="button" id="chipShowAllBtn" onclick="window.toggleChipShowAll()" class="text-[11px] font-extrabold text-indigo-600 underline cursor-pointer">Show all payees</button>
+          </div>
+          <input type="search" id="chipSearch" oninput="window.renderPayeeChips()" placeholder="🔍 Type 2–3 letters of the name…" class="w-full mb-2 px-3 py-2 rounded-xl border text-sm font-semibold">
+          <div id="savedPayeeChips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
+          <div class="flex flex-wrap gap-2 mt-1.5 text-[10px] font-bold theme-text-faint"><span><i class="lg-dot" style="background:#e11d48"></i>overdue</span><span><i class="lg-dot" style="background:#f59e0b"></i>partly paid</span><span><i class="lg-dot" style="background:#94a3b8"></i>not started</span><span><i class="lg-dot" style="background:#10b981"></i>fully paid</span></div>
+          <div id="payeeConfirm" class="hidden"></div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -586,7 +661,7 @@
         </div>
         <div class="p-3 rounded-xl surface-subtle border">
           <label class="block text-xs font-extrabold text-purple-600 mb-1">Allocate to Target Party *</label>
-          <select id="inpUpiAllocateTarget" class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold"></select>
+          <select id="inpUpiAllocateTarget" onchange="window.showPayeeConfirm(this.value)" class="w-full px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold"></select>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
@@ -616,14 +691,6 @@
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">Purpose / Note</label>
           <input type="text" id="inpUpiNote" placeholder="Paid via helper UPI" class="w-full px-3.5 py-2 rounded-xl border text-sm">
-        </div>
-        <div>
-          <label class="block text-xs font-extrabold theme-text-muted mb-1">Payment Screenshot</label>
-          <input type="file" id="inpUpiFile" accept="image/*" onchange="window.previewSelectedImage(this, 'upiUploadPreviewWrap', 'upiUploadPreviewImg')"
-            class="w-full text-xs theme-text-muted file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-blue-600 file:text-white cursor-pointer">
-          <div id="upiUploadPreviewWrap" class="hidden mt-2 p-2 rounded-xl surface-subtle border flex items-center justify-center">
-            <img id="upiUploadPreviewImg" src="" alt="Preview" class="max-h-28 rounded-lg object-contain">
-          </div>
         </div>
         <div class="pt-2 flex justify-end gap-2 border-t theme-border">
           <button type="button" onclick="window.closeModal('addUpiModal')" class="px-4 py-2 rounded-xl border theme-border theme-text-muted font-bold text-xs cursor-pointer">Cancel</button>
@@ -865,6 +932,7 @@
       <div class="no-print px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
         <span class="font-extrabold text-sm">PDF Preview <span id="pdfStatusText" class="font-semibold text-emerald-300 text-xs ml-1"></span></span>
         <div class="flex items-center gap-2">
+          <button type="button" onclick="window.sharePdfWhatsApp()" class="px-3.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-extrabold text-xs cursor-pointer">💬 Share PDF</button>
           <button type="button" id="btnDownloadPdf" onclick="window.downloadPdfDirect()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-extrabold text-xs cursor-pointer">⬇ Download PDF</button>
           <button type="button" onclick="window.triggerSafePrint()" class="px-3.5 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs cursor-pointer">Print</button>
           <button type="button" onclick="window.closeModal('pdfModal')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">Close</button>
@@ -946,8 +1014,8 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button type="button" onclick="window.connectAndTestSheet()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold text-xs cursor-pointer">Test &amp; Connect</button>
-          <button type="button" onclick="window.pushAllToGoogleSheet(true)" class="px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs cursor-pointer">Push Local Data → Sheet</button>
-          <button type="button" onclick="window.pullAllFromGoogleSheet(true)" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-xs cursor-pointer">Pull Latest ← Sheet</button>
+          <button type="button" onclick="window.syncNow(true)" class="px-3.5 py-2.5 rounded-xl bg-blue-600 text-white font-extrabold text-xs cursor-pointer">🔄 Sync now</button>
+          <button type="button" onclick="window.replaceWithSheetData()" class="px-3.5 py-2.5 rounded-xl border border-indigo-300 text-indigo-600 font-extrabold text-xs cursor-pointer">Reload from Sheet</button>
           <button type="button" onclick="window.disconnectGoogleSheet()" class="px-3.5 py-2.5 rounded-xl border border-rose-500/40 text-rose-600 hover:bg-rose-600 hover:text-white font-extrabold text-xs cursor-pointer ml-auto">Disconnect</button>
         </div>
         <div class="rounded-2xl border theme-border overflow-hidden">
@@ -1010,6 +1078,7 @@
     const GAS_BACKEND_CODE = `// Google Apps Script Backend (Code.gs) - Party Hisab Book
 // After pasting: Deploy > Manage deployments > Edit (pencil) > Version: New version > Deploy.
 // Who has access must be "Anyone". Execute as "Me".
+// DAILY BACKUP: once, choose the function "setupBackup" in the toolbar above and press Run, then Allow.
 const FOLDER_NAME = 'Party_Hisab_Proofs';
 // Your "Party Hisab Book Live" spreadsheet. Leave as-is unless you move to a new sheet.
 const SPREADSHEET_ID = '14jp0hrU_fz-ROi9EER4E1nAYdnd2EBegSHEaR3JgSes';
@@ -1017,7 +1086,7 @@ const SPREADSHEET_ID = '14jp0hrU_fz-ROi9EER4E1nAYdnd2EBegSHEaR3JgSes';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const action = p.action || 'PING';
-  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 3 };
+  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 4 };
   try {
     if (action === 'LOAD_ALL' || action === 'pull') result = loadAllData();
   } catch (err) {
@@ -1281,6 +1350,34 @@ function saveProofToDrive(partyName, fileName, base64Data) {
   const file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://lh3.googleusercontent.com/d/' + file.getId();
+}
+
+// ---------- DAILY BACKUP ----------
+const BACKUP_FOLDER = 'Party_Hisab_Backups';
+const KEEP_BACKUP_DAYS = 30;
+
+// Run this ONCE from the Apps Script editor (select "setupBackup" and press Run).
+// It makes a backup now and then every night at about 2 AM.
+function setupBackup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'dailyBackup') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('dailyBackup').timeBased().everyDays(1).atHour(2).create();
+  dailyBackup();
+}
+
+function dailyBackup() {
+  const ss = getBook();
+  const folders = DriveApp.getFoldersByName(BACKUP_FOLDER);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(BACKUP_FOLDER);
+  const stamp = Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone(), 'yyyy-MM-dd HH-mm');
+  DriveApp.getFileById(ss.getId()).makeCopy('Party Hisab Backup ' + stamp, folder);
+  const cutoff = Date.now() - KEEP_BACKUP_DAYS * 24 * 3600 * 1000;
+  const files = folder.getFiles();
+  while (files.hasNext()) {
+    const f = files.next();
+    if (f.getDateCreated().getTime() < cutoff) f.setTrashed(true);
+  }
 }`;
 
     let activeView = 'workspace';
@@ -1389,10 +1486,32 @@ function saveProofToDrive(partyName, fileName, base64Data) {
     let state = loadInitialState();
     normalizeData(state);
     safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    let __initialJSON = JSON.stringify(state);
+
+    // ---- Undo: keep copies of the data before each change (this session) ----
+    const undoStack = [];
+    let lastSavedJSON = __initialJSON;
+    function noteSyncedState() { try { lastSavedJSON = JSON.stringify(state); } catch (e) {} }
+    function updateUndoButton() { const b = document.getElementById('btnUndo'); if (b) { b.disabled = !undoStack.length; b.classList.toggle('opacity-40', !undoStack.length); } }
+    window.undoLastChange = function () {
+      if (!undoStack.length) { showToast('Nothing to undo'); return; }
+      const prev = undoStack.pop();
+      try { state = normalizeData(JSON.parse(prev)); } catch (e) { showToast('Undo failed'); return; }
+      lastSavedJSON = prev;
+      safeStorage.setItem(STORAGE_KEY, prev);
+      if (getGasWebAppUrl()) scheduleSync();
+      if (!state.parties.some(p => p.id === activePartyId) && state.parties[0]) activePartyId = state.parties[0].id;
+      refreshCurrentScreen();
+      updateUndoButton();
+      showToast('Last change undone ↶');
+    };
 
     function saveState(skipCloudSync) {
-      safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      if (!skipCloudSync && getGasWebAppUrl()) window.pushAllToGoogleSheet(false);
+      const nowJSON = JSON.stringify(state);
+      lastSavedJSON = nowJSON;
+      try { updateUndoButton(); } catch (e) {}
+      safeStorage.setItem(STORAGE_KEY, nowJSON);
+      if (!skipCloudSync && getGasWebAppUrl()) scheduleSync();
     }
 
     // ==================== NAME CLEANING & QUICK-SELECT HELPERS ====================
@@ -1435,30 +1554,99 @@ function saveProofToDrive(partyName, fileName, base64Data) {
         })
       ].join('');
 
-      const seenNames = new Set();
-      const nameChips = [];
-      const addChip = (name, targetId, upiId) => {
-        const key = name.toLowerCase();
-        if (seenNames.has(key)) return;
-        seenNames.add(key);
-        nameChips.push({ name, targetId: targetId || '', upiId: upiId || '' });
-      };
-      activeTargets.forEach(t => { const n = realName(t.name); if (n) addChip(n, t.id, t.upiId); });
-      (party.upiHisab || []).forEach(u => { const n = realName(u.payeeName); if (n) addChip(n, u.allocatedTargetId, u.payeeUpi); });
-
-      window.__quickChips = nameChips;
-      chips.innerHTML = nameChips.length ? nameChips.map((c, i) => `
-        <button type="button" onclick="window.pickQuickChip(${i})"
-          class="px-2.5 py-1 rounded-full bg-indigo-600/15 hover:bg-indigo-600 hover:text-white text-indigo-600 text-[11px] font-extrabold transition cursor-pointer">
-          ${escapeHTML(c.name)}
-        </button>
-      `).join('') : '<span class="text-[11px] theme-text-faint">No saved payee names yet</span>';
+      renderPayeeChips();
     }
+
+    // ---- Quick-select chips: one chip per payee, coloured by status ----
+    let chipShowAll = false;
+    window.toggleChipShowAll = function () { chipShowAll = !chipShowAll; renderPayeeChips(); };
+    function buildPayeeChips(party) {
+      const chips = [];
+      const seen = new Set();
+      computeTargetReconciliation(party).forEach(r => {
+        const name = realName(r.name) || r.name;
+        if (!name) return;
+        const slots = r.allSlots || r.slots;
+        const left = slots.reduce((a, sl) => a + Math.max(0, sl.target - sl.paid), 0);
+        const cur = slots.find(sl => sl.paid < sl.target - 0.5) || slots[slots.length - 1];
+        const paidAny = slots.reduce((a, sl) => a + sl.paid, 0) > 0;
+        let status = 'done';
+        if (left > 0.5) status = daysSince(cur.t.date) >= remindDays() ? 'overdue' : (paidAny ? 'partial' : 'new');
+        seen.add(name.toLowerCase());
+        chips.push({ name, upiId: r.upiId || '', targetId: cur ? cur.t.id : '', date: cur ? cur.t.date : '', left, status, pending: left > 0.5 });
+      });
+      (party.upiHisab || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach(u => {
+        const n = realName(u.payeeName);
+        if (!n || seen.has(n.toLowerCase())) return;
+        seen.add(n.toLowerCase());
+        chips.push({ name: n, upiId: u.payeeUpi || '', targetId: '', date: '', left: 0, status: 'none', pending: false });
+      });
+      const order = { overdue: 0, partial: 1, new: 2, done: 3, none: 4 };
+      return chips.sort((a, b) => (order[a.status] - order[b.status]) || String(a.date).localeCompare(String(b.date)));
+    }
+    function last4(v) { const d = String(v || '').replace(/[^0-9]/g, ''); return d.length >= 4 ? d.slice(-4) : ''; }
+    window.renderPayeeChips = function () {
+      const party = getActiveParty();
+      const box = document.getElementById('savedPayeeChips');
+      if (!box) return;
+      const q = (document.getElementById('chipSearch')?.value || '').trim().toLowerCase();
+      let list = buildPayeeChips(party);
+      if (q) list = list.filter(c => (c.name + ' ' + c.upiId).toLowerCase().includes(q));
+      else if (!chipShowAll) list = list.filter(c => c.pending);
+      window.__quickChips = list;
+      const btn = document.getElementById('chipShowAllBtn');
+      if (btn) btn.textContent = chipShowAll ? 'Pending only' : 'Show all payees';
+      box.innerHTML = list.length ? list.map((c, i) => {
+        const l4 = last4(c.upiId);
+        return `<button type="button" onclick="window.pickQuickChip(${i})" class="pchip pchip-${c.status}">
+          <span class="pchip-name">${escapeHTML(c.name)}${l4 ? ` <span class="pchip-l4">•${l4}</span>` : ''}</span>
+          ${c.pending ? `<span class="pchip-sub">${escapeHTML(formatShortDate(c.date).replace(/ 20\d\d$/, ''))} • ${formatINR(c.left)} left</span>` : (c.status === 'done' ? '<span class="pchip-sub">fully paid ✓</span>' : '')}
+        </button>`;
+      }).join('') : `<span class="text-[11px] theme-text-faint">${q ? 'No payee matches “' + escapeHTML(q) + '”' : 'No pending targets — tap “Show all payees”'}</span>`;
+    };
+
+    // ---- Confirmation card after choosing a payee ----
+    window.showPayeeConfirm = function (targetId) {
+      const box = document.getElementById('payeeConfirm');
+      if (!box) return;
+      const party = getActiveParty();
+      const r = targetId ? computeTargetReconciliation(party).find(x => (x.allTranches || x.tranches).some(t => t.id === targetId)) : null;
+      if (!r) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+      const slots = r.allSlots || r.slots;
+      const tgt = slots.reduce((a, sl) => a + sl.target, 0);
+      const paid = slots.reduce((a, sl) => a + sl.paid, 0);
+      const left = Math.max(0, tgt - paid);
+      const cur = slots.find(sl => sl.paid < sl.target - 0.5);
+      const amounts = left > 0 ? [...new Set([Math.round(left), Math.round(left / 2), 20000, 10000, 5000].filter(v => v > 0 && v <= Math.round(left)))].sort((x, y) => y - x).slice(0, 4) : [];
+      box.innerHTML = `<div class="payee-confirm">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0"><div class="font-extrabold text-sm">✅ ${escapeHTML(realName(r.name) || r.name)}</div><div class="text-[11px] theme-text-faint">${escapeHTML(r.upiId || '')}${cur ? ' • filling target dated ' + escapeHTML(formatShortDate(cur.t.date)) : ''}</div></div>
+          <button type="button" onclick="window.clearPayeeChoice()" class="text-[11px] font-extrabold text-indigo-600 underline shrink-0 cursor-pointer">Change</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 mt-2 text-center">
+          <div class="pc-box"><div class="pc-l">Target</div><div class="pc-v num">${formatINR(tgt)}</div></div>
+          <div class="pc-box"><div class="pc-l">Paid</div><div class="pc-v num text-blue-600">${formatINR(paid)}</div></div>
+          <div class="pc-box"><div class="pc-l">Left</div><div class="pc-v num ${left > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatINR(left)}</div></div>
+        </div>
+        ${amounts.length ? `<div class="flex flex-wrap gap-1.5 mt-2">${amounts.map((v, i) => `<button type="button" onclick="document.getElementById('inpUpiAmount').value=${v}" class="qa-btn">${i === 0 ? 'Full ' : ''}${formatINR(v)}</button>`).join('')}</div>` : ''}
+      </div>`;
+      box.classList.remove('hidden');
+    };
+    window.clearPayeeChoice = function () {
+      ['inpUpiName', 'inpUpiId', 'inpUpiAmount'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      const sel = document.getElementById('inpUpiAllocateTarget'); if (sel) sel.value = '';
+      window.showPayeeConfirm('');
+      const cs = document.getElementById('chipSearch'); if (cs) { cs.value = ''; cs.focus(); }
+      window.renderPayeeChips();
+    };
 
     window.pickQuickChip = function (i) {
       const c = (window.__quickChips || [])[i];
       if (!c) return;
-      if (c.targetId) { window.selectQuickTargetChip(c.targetId); document.getElementById('inpUpiName').value = c.name; return; }
+      const amtEl = document.getElementById('inpUpiAmount');
+      if (c.left && amtEl && !amtEl.value) amtEl.value = Math.round(c.left);
+      if (c.targetId) { window.selectQuickTargetChip(c.targetId); document.getElementById('inpUpiName').value = c.name; window.showPayeeConfirm(c.targetId); return; }
+      window.showPayeeConfirm('');
       document.getElementById('inpUpiName').value = c.name;
       if (c.upiId) document.getElementById('inpUpiId').value = c.upiId;
     };
@@ -1484,7 +1672,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const paidFor = id => (party.upiHisab || []).filter(u => u.status === 'OPEN' && u.allocatedTargetId === id).reduce((a, u) => a + (Number(u.amount) || 0), 0);
       const match = same.find(t => paidFor(t.id) < (Number(t.targetAmount) || 0)) || same[same.length - 1];
-      if (match) document.getElementById('inpUpiAllocateTarget').value = match.id;
+      if (match) { document.getElementById('inpUpiAllocateTarget').value = match.id; window.showPayeeConfirm(match.id); }
     };
 
     // ==================== CLOUD SYNC ====================
@@ -1578,7 +1766,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
         if (modalLbl) modalLbl.textContent = 'Connected to Google Sheets & Drive';
       } else if (statusState === 'ERROR') {
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-        if (txt) txt.textContent = 'Sync Error (Local Saved)';
+        if (txt) txt.textContent = (customLabel && /offline/i.test(customLabel)) ? '📴 Offline — saved on phone' : 'Sync Error (Local Saved)';
         if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
         if (modalLbl) modalLbl.textContent = customLabel || 'Connection failed — saved locally';
       } else {
@@ -1629,6 +1817,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
           safeStorage.setItem(GAS_LAST_SYNC_KEY, nowStr);
           updateCloudSyncBadge('CONNECTED');
           showToast('Connected to Google Sheets & Drive');
+          window.syncNow(false);
         } else {
           updateCloudSyncBadge('ERROR', 'Script returned error');
           showToast('Connection failed — verify Web App permissions');
@@ -1639,57 +1828,192 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       }
     };
 
-    window.pushAllToGoogleSheet = async function (showFeedback) {
-      const url = getGasWebAppUrl();
-      if (!url) return;
-      if (!window.__pulledOk) {
-        if (!showFeedback) return; // auto-sync stays off until this device has loaded the Sheet once
-        if (!confirm('This device has not loaded your Sheet data yet. Pushing now can overwrite the Sheet with what is on this phone. Continue anyway?')) return;
+    // ==================== AUTO SYNC (safe merge of phone + laptop edits) ====================
+    const SYNC_BASE_KEY = 'hisab_sync_base_v1';
+    const SYNC_FIELDS = {
+      party: ['id', 'code', 'name', 'contact', 'city', 'phone'],
+      mainLedger: ['id', 'date', 'type', 'amount', 'bankDetails', 'narration', 'batchId', 'settlementId', 'proofImg'],
+      upiTargets: ['id', 'date', 'name', 'upiId', 'targetAmount', 'note'],
+      upiHisab: ['id', 'date', 'payeeName', 'payeeUpi', 'allocatedTargetId', 'amount', 'appMode', 'utr', 'note', 'status', 'batchId', 'proofImg'],
+      finalizedBatches: ['id', 'date', 'fromDate', 'toDate', 'narration', 'totalAmount', 'entryCount', 'targetSnapshot'],
+      settlements: ['id', 'fromDate', 'toDate', 'openingBf', 'totalIn', 'totalOut', 'closingOs', 'settledOn', 'narration', 'entriesSnapshot']
+    };
+    const SYNC_LISTS = ['mainLedger', 'upiTargets', 'upiHisab', 'finalizedBatches', 'settlements'];
+    function stableJson(v) {
+      if (Array.isArray(v)) return '[' + v.map(stableJson).join(',') + ']';
+      if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stableJson(v[k])).join(',') + '}';
+      return JSON.stringify(v === undefined ? null : v);
+    }
+    // what the Sheet actually keeps for an entry (local photo waiting for upload counts as "no photo yet")
+    function canonEntity(o, kind) {
+      const out = {};
+      (SYNC_FIELDS[kind] || []).forEach(k => {
+        let v = o ? o[k] : null;
+        if (k === 'proofImg' && v && !/^https?:/i.test(String(v))) v = '';
+        if (v === null || v === undefined || v === '') return;
+        if (Array.isArray(v) || typeof v === 'object') { const j = stableJson(v); if (j !== '[]' && j !== '{}') out[k] = j; return; }
+        out[k] = String(v).trim();
+      });
+      return stableJson(out);
+    }
+    function canonState(st) {
+      return { parties: (st.parties || []).map(p => {
+        const o = { id: p.id, _c: canonEntity(p, 'party') };
+        SYNC_LISTS.forEach(l => { o[l] = (p[l] || []).map(x => ({ id: x.id, _c: canonEntity(x, l) })); });
+        return o;
+      }) };
+    }
+    // 3-way merge of one list of entries by id
+    function mergeById(baseList, localList, remoteList, kind) {
+      const B = new Map((baseList || []).map(x => [x.id, x._c]));
+      const L = new Map((localList || []).map(x => [x.id, x]));
+      const R = new Map((remoteList || []).map(x => [x.id, x]));
+      const c = (x) => canonEntity(x, kind);
+      const out = [];
+      const pickLocalPhoto = (chosen, loc) => {
+        if (loc && loc.proofImg && !/^https?:/i.test(String(loc.proofImg)) && chosen && !chosen.proofImg) chosen.proofImg = loc.proofImg;
+        return chosen;
+      };
+      (remoteList || []).forEach(r => {
+        const l = L.get(r.id);
+        const b = B.get(r.id);
+        if (l) {
+          const lc = c(l), rc = c(r);
+          if (lc === rc || b === lc) out.push(pickLocalPhoto({ ...l, ...r }, l));      // only the Sheet changed (or same)
+          else if (b === rc) out.push(l);                                               // only this device changed
+          else out.push(l);                                                             // both changed: this device wins
+        } else {
+          if (b !== undefined && b === c(r)) return;                                    // deleted on this device
+          out.push(r);                                                                  // new from the other device
+        }
+      });
+      (localList || []).forEach(l => {
+        if (R.has(l.id)) return;
+        const b = B.get(l.id);
+        if (b !== undefined && b === c(l)) return;                                      // deleted on the other device
+        out.push(l);                                                                    // new on this device
+      });
+      return out;
+    }
+    function mergeStates(base, local, remote) {
+      const bp = new Map(((base && base.parties) || []).map(p => [p.id, p]));
+      const lp = new Map((local.parties || []).map(p => [p.id, p]));
+      const baseParties = ((base && base.parties) || []).map(p => ({ id: p.id, _c: p._c }));
+      const merged = mergeById(baseParties, local.parties || [], remote.parties || [], 'party');
+      return { ...local, parties: merged.map(p => {
+        const b = bp.get(p.id) || {};
+        const l = lp.get(p.id) || {};
+        const r = (remote.parties || []).find(x => x.id === p.id) || {};
+        const np = { ...p };
+        SYNC_LISTS.forEach(list => { np[list] = mergeById(b[list] || [], l[list] || [], r[list] || [], list); });
+        return np;
+      }) };
+    }
+    function stripLocalPhotos(st) {
+      return { parties: (st.parties || []).map(p => {
+        const np = { ...p };
+        SYNC_LISTS.forEach(l => { np[l] = (p[l] || []).map(x => (x && x.proofImg && !/^https?:/i.test(String(x.proofImg))) ? { ...x, proofImg: null } : x); });
+        return np;
+      }) };
+    }
+    async function postSyncData(url, data) {
+      const body = JSON.stringify({ action: 'pushAll', data: stripLocalPhotos(data) });
+      try {
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body, redirect: 'follow' });
+        const txt = await resp.text();
+        const j = JSON.parse(txt);
+        if (j && j.ok) return true;
+        throw new Error((j && j.error) || 'Sheet did not save');
+      } catch (e) {
+        if (navigator.onLine === false) throw new Error('offline');
+        if (e && /did not save|Refusing/i.test(e.message || '')) throw e;
+        await formPostRequest(url, { action: 'pushAll', data: stripLocalPhotos(data) });   // fallback (no reply available)
+        return true;
       }
-      safeStorage.setItem(GAS_URL_KEY, url);
+    }
+    async function fetchRemoteState(url) {
+      let json = await jsonpRequest(url, 'LOAD_ALL');
+      if (!json || !json.ok || !json.data) {
+        const fb = await jsonpRequest(url, 'pull');
+        if (fb && fb.ok && fb.data) json = fb;
+      }
+      if (json && json.ok && json.data && Array.isArray(json.data.parties) && json.data.parties.length > 0) return normalizeData(json.data);
+      throw new Error((json && json.error) ? json.error : 'Sheet returned no parties');
+    }
+
+    let syncBusy = false, syncAgain = false, syncTimer = null;
+    function scheduleSync(delay) {
+      if (!getGasWebAppUrl()) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => window.syncNow(false), delay === undefined ? 1500 : delay);
+    }
+    window.syncNow = async function (showFeedback) {
+      const url = getGasWebAppUrl();
+      if (!url) { if (showFeedback) showToast('Connect your Google Sheet first'); return; }
+      if (navigator.onLine === false) { updateCloudSyncBadge('ERROR', 'Offline — saved on this device'); if (showFeedback) showToast('No internet — will sync when online'); return; }
+      if (syncBusy) { syncAgain = true; return; }
+      syncBusy = true;
       updateCloudSyncBadge('SYNCING', 'Syncing...');
       try {
-        await formPostRequest(url, { action: 'pushAll', data: state });
+        const remote = await fetchRemoteState(url);
+        let baseRaw = safeStorage.getItem(SYNC_BASE_KEY);
+        let base = null;
+        try { base = baseRaw ? JSON.parse(baseRaw) : null; } catch (e) { base = null; }
+        // first sync on this device: the Sheet is the starting point
+        const merged = base ? normalizeData(mergeStates(base, state, remote)) : remote;
+        const changedLocal = stableJson(canonState(merged)) !== stableJson(canonState(state));
+        const needPush = stableJson(canonState(merged)) !== stableJson(canonState(remote));
+        if (changedLocal) {
+          const keepActive = activePartyId;
+          state = merged;
+          safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          noteSyncedState();
+          if (!state.parties.some(p => p.id === keepActive) && state.parties[0]) activePartyId = state.parties[0].id;
+          try { refreshCurrentScreen(); } catch (e) {}
+        }
+        if (needPush) {
+          await postSyncData(url, merged);
+          safeStorage.setItem(SYNC_BASE_KEY, JSON.stringify(canonState(merged)));
+        } else {
+          safeStorage.setItem(SYNC_BASE_KEY, JSON.stringify(canonState(remote)));
+        }
+        window.__pulledOk = true;
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         safeStorage.setItem(GAS_LAST_SYNC_KEY, nowStr);
         updateCloudSyncBadge('CONNECTED');
-        if (showFeedback) showToast('All ledgers pushed to Google Sheet');
+        if (showFeedback) showToast(needPush || changedLocal ? 'Synced with Google Sheet ✓' : 'Everything is up to date ✓');
       } catch (e) {
-        updateCloudSyncBadge('ERROR');
-        if (showFeedback) showToast('Sheet sync failed — saved locally');
+        const msg = (e && e.message) || 'connection error';
+        updateCloudSyncBadge('ERROR', msg === 'offline' ? 'Offline — saved on this device' : 'Sync problem: ' + msg);
+        if (showFeedback) showToast(msg === 'offline' ? 'No internet — will sync when online' : 'Sync problem: ' + msg);
+      } finally {
+        syncBusy = false;
+        if (syncAgain) { syncAgain = false; scheduleSync(800); }
       }
     };
-
-    window.pullAllFromGoogleSheet = async function (showFeedback) {
+    // recovery: throw away this device's copy and load the Sheet
+    window.replaceWithSheetData = async function () {
       const url = getGasWebAppUrl();
       if (!url) return;
-      safeStorage.setItem(GAS_URL_KEY, url);
-      updateCloudSyncBadge('SYNCING', 'Pulling...');
+      if (!confirm('Replace everything on this device with the data in your Google Sheet?\n\nEntries made on this device that were not synced yet will be lost.')) return;
       try {
-        let json = await jsonpRequest(url, 'LOAD_ALL');
-        if (!json || !json.ok || !json.data) {
-          const fallbackJson = await jsonpRequest(url, 'pull');
-          if (fallbackJson && fallbackJson.ok && fallbackJson.data) json = fallbackJson;
-        }
-        if (json && json.ok && json.data && Array.isArray(json.data.parties) && json.data.parties.length > 0) {
-          state = normalizeData(json.data);
-          window.__pulledOk = true;
-          saveState(true);
-          refreshCurrentScreen();
-          const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-          safeStorage.setItem(GAS_LAST_SYNC_KEY, nowStr);
-          updateCloudSyncBadge('CONNECTED');
-          if (showFeedback) showToast('Latest data pulled from Google Sheet');
-        } else {
-          const why = (json && json.error) ? json.error : 'Sheet returned no parties';
-          updateCloudSyncBadge('ERROR', 'Pull problem: ' + why);
-          showToast('Pull problem: ' + why);
-        }
-      } catch (e) {
-        updateCloudSyncBadge('ERROR', 'Pull failed: ' + ((e && e.message) || 'connection error'));
-        if (showFeedback) showToast('Pull failed — using local data');
-      }
+        updateCloudSyncBadge('SYNCING', 'Loading Sheet...');
+        const remote = await fetchRemoteState(url);
+        state = remote;
+        safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        noteSyncedState(); undoStack.length = 0; updateUndoButton();
+        safeStorage.setItem(SYNC_BASE_KEY, JSON.stringify(canonState(remote)));
+        if (!state.parties.some(p => p.id === activePartyId) && state.parties[0]) activePartyId = state.parties[0].id;
+        refreshCurrentScreen();
+        updateCloudSyncBadge('CONNECTED');
+        showToast('Loaded data from Google Sheet ✓');
+      } catch (e) { updateCloudSyncBadge('ERROR', 'Load failed'); showToast('Could not load the Sheet'); }
     };
+    window.pushAllToGoogleSheet = function (showFeedback) { return window.syncNow(showFeedback); };
+    window.pullAllFromGoogleSheet = function (showFeedback) { return window.syncNow(showFeedback); };
+    window.addEventListener('online', () => scheduleSync(500));
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') scheduleSync(300); });
+    setInterval(() => { if (document.visibilityState === 'visible') window.syncNow(false); }, 60000);
 
     window.disconnectGoogleSheet = function () {
       safeStorage.removeItem(GAS_URL_KEY);
@@ -1848,6 +2172,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
     }
 
     window.openModal = function (id) {
+      if (id === 'pdfModal') window.__lastPdf = null;
       if (id === 'pdfModal' && !window.__pdfHintFresh) window.__pdfNameHint = null;
       window.__pdfHintFresh = false;
       const el = document.getElementById(id);
@@ -1860,6 +2185,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       activeView = 'directory';
       document.getElementById('directoryView').classList.remove('hidden');
       document.getElementById('workspaceView').classList.add('hidden');
+      try { updateFab(); } catch (e) {}
       const sel = document.getElementById('headerPartySelect');
       if (sel) sel.value = '__ALL__';
       renderOverview();
@@ -1878,6 +2204,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       activeView = 'workspace';
       document.getElementById('directoryView').classList.add('hidden');
       document.getElementById('workspaceView').classList.remove('hidden');
+      try { updateFab(); } catch (e) {}
       populateHeaderPartySelect();
       renderWorkspace();
     };
@@ -2134,7 +2461,9 @@ function saveProofToDrive(partyName, fileName, base64Data) {
             pageNo++;
           }
         }
-        pdf.save(pdfFileName());
+        const fname = pdfFileName();
+        try { window.__lastPdf = { blob: pdf.output('blob'), name: fname }; } catch (e) { window.__lastPdf = null; }
+        pdf.save(fname);
         setStatus('✓ PDF downloaded');
         showToast('PDF downloaded ✓');
       } catch (err) {
@@ -2251,6 +2580,92 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       document.getElementById('ovTotalNetOs').textContent = formatINR(totNetOs);
     }
 
+    const REMIND_KEY = 'hisab_remind_days';
+    function remindDays() { const n = parseInt(safeStorage.getItem(REMIND_KEY) || '7', 10); return isNaN(n) || n < 1 ? 7 : n; }
+    function daysSince(d) { const t = new Date(String(d || '').slice(0, 10) + 'T00:00:00'); return isNaN(t) ? 0 : Math.floor((Date.now() - t.getTime()) / 864e5); }
+    function todayStr() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    // target dates still short after N days
+    function overdueTargets(party) {
+      const out = [];
+      computeTargetReconciliation(party).forEach(r => r.slots.forEach(sl => {
+        const left = sl.target - sl.paid;
+        const age = daysSince(sl.t.date);
+        if (left > 0.5 && age >= remindDays()) out.push({ name: realName(r.name) || r.name, date: sl.t.date, left, age, id: sl.t.id });
+      }));
+      return out.sort((a, b) => b.age - a.age);
+    }
+    function renderGlance() {
+      const el = document.getElementById('glanceStrip');
+      if (!el) return;
+      const party = getActiveParty();
+      const today = todayStr();
+      const d = new Date(); const dow = (d.getDay() + 6) % 7; const ws = new Date(d); ws.setDate(d.getDate() - dow);
+      const weekStart = ws.getFullYear() + '-' + String(ws.getMonth() + 1).padStart(2, '0') + '-' + String(ws.getDate()).padStart(2, '0');
+      const ups = party.upiHisab || [];
+      const sum = list => list.reduce((a, u) => a + (Number(u.amount) || 0), 0);
+      const todayList = ups.filter(u => String(u.date).slice(0, 10) === today);
+      const weekList = ups.filter(u => String(u.date).slice(0, 10) >= weekStart && String(u.date).slice(0, 10) <= today);
+      const recon = computeTargetReconciliation(party);
+      const pendingAmt = recon.reduce((a, r) => a + Math.max(0, r.targetAmount - r.paid), 0);
+      const pendingCnt = recon.filter(r => r.diff < 0).length;
+      const od = overdueTargets(party);
+      const card = (cls, icon, label, val, sub, onclick) => `<button type="button" ${onclick ? `onclick="${onclick}"` : ''} class="glance-card ${cls}"><div class="glance-label">${icon} ${label}</div><div class="glance-val num">${val}</div><div class="glance-sub">${sub}</div></button>`;
+      el.innerHTML =
+        card('g-blue', '📅', 'Paid today', formatINR(sum(todayList)), `${todayList.length} UPI payment${todayList.length === 1 ? '' : 's'}`, "window.switchTab('UPI')") +
+        card('g-indigo', '🗓', 'This week', formatINR(sum(weekList)), `${weekList.length} payments since Monday`, "window.switchTab('UPI')") +
+        card('g-purple', '🎯', 'Targets pending', formatINR(pendingAmt), `${pendingCnt} payee${pendingCnt === 1 ? '' : 's'} still short`, "window.goToRecon('SHORT')") +
+        card(od.length ? 'g-rose' : 'g-green', od.length ? '⏰' : '✅', `Pending ${remindDays()}+ days`, od.length ? String(od.length) : 'None', od.length ? `oldest: ${escapeHTML(od[0].name)} (${od[0].age} days)` : 'Tap to change days', od.length ? "window.goToRecon('SHORT')" : 'window.setRemindDays()');
+    }
+    window.goToRecon = function (status) {
+      window.switchTab('UPI');
+      if (status && window.setPayeeFilter) { try { window.setPayeeFilter(status); } catch (e) {} }
+      setTimeout(() => { const c = document.getElementById('cardTargetRecon'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    };
+    window.setRemindDays = function () {
+      const v = prompt('Show a reminder when a target is still pending after how many days?', String(remindDays()));
+      if (v === null) return;
+      const n = parseInt(v, 10);
+      if (!n || n < 1) { showToast('Enter a number of days, e.g. 7'); return; }
+      safeStorage.setItem(REMIND_KEY, String(n));
+      renderWorkspace();
+      showToast(`Reminder set to ${n} days`);
+    };
+
+    // ---- WhatsApp sharing ----
+    window.shareSummaryWhatsApp = function () {
+      const party = getActiveParty();
+      const m = getPartyMetrics(party);
+      const recon = computeTargetReconciliation(party);
+      const pend = recon.filter(r => r.diff < 0).sort((a, b) => a.diff - b.diff).slice(0, 12);
+      const ups = party.upiHisab || [];
+      const today = todayStr();
+      const paidToday = ups.filter(u => String(u.date).slice(0, 10) === today).reduce((a, u) => a + (Number(u.amount) || 0), 0);
+      const lines = [
+        `*${party.name}* — Hisab summary (${formatShortDate(today)})`,
+        ``,
+        `Total received: ${formatINR(m.totalReceived)}`,
+        `Main O/S: ${formatINR(m.mainOs)}`,
+        `Open UPI: ${formatINR(m.openUpiAmount)}`,
+        `*Net O/S: ${formatINR(m.netOs)}*`,
+        `Paid today (UPI): ${formatINR(paidToday)}`
+      ];
+      if (pend.length) { lines.push('', `*Targets pending (${recon.filter(r => r.diff < 0).length})*`); pend.forEach(r => lines.push(`• ${realName(r.name) || r.name}: ${formatINR(Math.abs(r.diff))} pending`)); }
+      const text = lines.join('\n');
+      if (navigator.share) { navigator.share({ text }).catch(() => {}); return; }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    };
+    window.sharePdfWhatsApp = async function () {
+      if (!window.__lastPdf) { await window.downloadPdfDirect(); }
+      const lp = window.__lastPdf;
+      if (!lp) { showToast('Make the PDF first'); return; }
+      const file = new File([lp.blob], lp.name, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: lp.name }); } catch (e) {}
+        return;
+      }
+      showToast('Sharing files is not supported here — PDF downloaded, attach it in WhatsApp');
+    };
+
     function renderWorkspace() {
       const party = getActiveParty();
       if (!party) return;
@@ -2259,6 +2674,7 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       document.getElementById('wsPartyTitle').textContent = party.name;
       document.getElementById('wsPartyMeta').textContent = `${party.contact || 'Contact'} • ${party.city || 'City'} • ${party.phone || ''}`;
       document.getElementById('cardReceived').textContent = formatINR(m.totalReceived);
+      try { renderGlance(); } catch (e) { console.error(e); }
       const recCount = m.activeEntries.filter(e => e.type === 'RECEIVED').length;
       document.getElementById('cardReceivedSub').textContent = `${recCount} credit entr${recCount === 1 ? 'y' : 'ies'}`;
       document.getElementById('cardReturned').textContent = formatINR(m.totalReturnedMain);
@@ -2292,7 +2708,13 @@ function saveProofToDrive(partyName, fileName, base64Data) {
         btnUpi.classList.add(...activeClasses); btnUpi.classList.remove('theme-text-muted');
         btnMain.classList.remove(...activeClasses); btnMain.classList.add('theme-text-muted');
       }
+      updateFab();
     };
+    function updateFab() {
+      const fab = document.getElementById('fabAddUpi');
+      const ws = document.getElementById('workspaceView');
+      if (fab) fab.classList.toggle('hidden-fab', !(activeTab === 'UPI' && ws && !ws.classList.contains('hidden')));
+    }
 
     function typeChip(t) {
       const map = { RECEIVED: ['chip-emerald', '⬇ Received'], CASH_RETURN: ['chip-amber', '💵 Cash Returned'], UPI_CLUB: ['chip-blue', '📲 UPI Batch'], OS_BF: ['chip-purple', '📌 Opening O/S'] };
@@ -2364,22 +2786,50 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       }
 
       const visibleRows = (!showAllUpiPayouts && rows.length > UPI_INITIAL_VISIBLE_COUNT) ? rows.slice(0, UPI_INITIAL_VISIBLE_COUNT) : rows;
-      let sum = 0;
+      // day totals use every matching payment of that day (not only the visible ones)
+      const dayTotals = new Map();
+      rows.forEach(u => { const d = String(u.date).slice(0, 10); const t = dayTotals.get(d) || { n: 0, amt: 0 }; t.n++; t.amt += Number(u.amount) || 0; dayTotals.set(d, t); });
+      const today = todayStr();
+      const yest = (() => { const x = new Date(); x.setDate(x.getDate() - 1); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); })();
+      const dayLabel = d => d === today ? 'Today' : d === yest ? 'Yesterday' : new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long' });
+      let lastDay = null;
       listEl.innerHTML = visibleRows.map(u => {
         const amt = Number(u.amount) || 0;
-        sum += amt;
+        const d = String(u.date).slice(0, 10);
+        let header = '';
+        if (d !== lastDay) {
+          lastDay = d;
+          const t = dayTotals.get(d) || { n: 0, amt: 0 };
+          header = `<div class="day-head"><span>📅 <strong>${escapeHTML(dayLabel(d))}</strong> • ${escapeHTML(formatShortDate(d))}</span><span class="num">${t.n} payment${t.n === 1 ? '' : 's'} • <strong>${formatINR(t.amt)}</strong></span></div>`;
+        }
         const targetOptions = [`<option value="">-- Unassigned --</option>`, ...[...(party.upiTargets || [])].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(t => `<option value="${t.id}" ${u.allocatedTargetId === t.id ? 'selected' : ''}>${escapeHTML(realName(t.name) || t.name)} — ${escapeHTML(formatShortDate(t.date))} (${formatINR(t.targetAmount)})</option>`)].join('');
         const hasRealPhoto = u.proofImg && !String(u.proofImg).startsWith('data:image/svg+xml');
         const proofCellBtn = hasRealPhoto
           ? proofThumbsHtml([u], 'openUpiProof', '')
           : `<button type="button" onclick="window.openUpiProof('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">Receipt</button>`;
-        return `<div class="p-4 surface-row grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:items-center">
-          <div class="lg:col-span-3 min-w-0"><div class="text-xs font-extrabold num">${formatShortDate(u.date)} ${u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>'}</div><div class="font-extrabold text-sm truncate">${escapeHTML(u.payeeName)}</div><div class="text-xs theme-text-faint truncate">${escapeHTML(u.payeeUpi)}</div></div>
-          <div class="lg:col-span-3">${u.status === 'OPEN' ? `<select onchange="window.changeUpiAllocation('${u.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold">${targetOptions}</select>` : `<span class="text-xs font-bold theme-text-muted">Batch Settled</span>`}</div>
+        const statusChip = u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>';
+        const allocCtl = u.status === 'OPEN' ? `<select onchange="window.changeUpiAllocation('${u.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold">${targetOptions}</select>` : `<span class="text-xs font-bold theme-text-muted">Batch Settled</span>`;
+        const actions = u.status === 'OPEN' ? `<button type="button" onclick="window.openEditUpiModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">Edit / Upload SS</button><button type="button" onclick="window.deleteUpiEntry('${u.id}')" title="Delete this entry" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑 Delete</button>` : '';
+        return header + `<div class="surface-row upi-row">
+          <!-- phone card -->
+          <div class="lg:hidden upi-card">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0"><div class="font-extrabold text-[15px] truncate">${escapeHTML(u.payeeName)}</div><div class="text-xs theme-text-faint truncate">${escapeHTML(u.payeeUpi)}</div></div>
+              <div class="text-right shrink-0"><div class="font-black text-lg text-blue-600 num leading-tight">${formatINR(amt)}</div><div class="mt-0.5">${statusChip}</div></div>
+            </div>
+            <div class="mt-1.5 text-[11px] font-semibold theme-text-muted num truncate">${escapeHTML(u.appMode || 'UPI')} • UTR ${escapeHTML(u.utr || '—')}</div>
+            <div class="mt-2">${allocCtl}</div>
+            <div class="mt-2 flex items-center justify-between gap-2"><div>${proofCellBtn}</div><div class="flex gap-1.5">${actions}</div></div>
+          </div>
+          <!-- laptop row -->
+          <div class="hidden lg:grid lg:grid-cols-12 gap-2.5 items-center">
+          <div class="lg:col-span-3 min-w-0"><div class="text-xs font-extrabold num">${formatShortDate(u.date)} ${statusChip}</div><div class="font-extrabold text-sm truncate">${escapeHTML(u.payeeName)}</div><div class="text-xs theme-text-faint truncate">${escapeHTML(u.payeeUpi)}</div></div>
+          <div class="lg:col-span-3">${allocCtl}</div>
           <div class="lg:col-span-2 text-xs"><div class="font-bold">${escapeHTML(u.appMode || 'UPI')}</div><div class="theme-text-faint num">UTR: ${escapeHTML(u.utr || '—')}</div></div>
           <div class="lg:col-span-1 lg:text-right font-extrabold text-sm text-blue-600 num">${formatINR(amt)}</div>
           <div class="lg:col-span-1 lg:text-center">${proofCellBtn}</div>
-          <div class="lg:col-span-2 flex justify-end gap-1.5">${u.status === 'OPEN' ? `<button type="button" onclick="window.openEditUpiModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">Edit / Upload SS</button><button type="button" onclick="window.deleteUpiEntry('${u.id}')" title="Delete this entry" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑 Delete</button>` : ''}</div>
+          <div class="lg:col-span-2 flex justify-end gap-1.5">${actions}</div>
+          </div>
         </div>`;
       }).join('');
 
@@ -2551,13 +3001,24 @@ function saveProofToDrive(partyName, fileName, base64Data) {
             const proofBtn = realPhotoEntries.length > 0
               ? proofThumbsHtml(r.matchedEntries, 'openUpiProof', '')
               : (r.matchedEntries.length > 0 ? `<button type="button" onclick="window.openUpiProof('${r.matchedEntries[r.matchedEntries.length - 1].id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">Receipt</button>` : `<span class="text-xs theme-text-faint">—</span>`);
-            return `<div class="p-4 surface-row grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:items-center">
-              <div class="lg:col-span-3"><div class="font-extrabold text-sm">${escapeHTML(r.name)} ${r.isMultiDate ? `<span class="chip chip-blue">${(r.allTranches || r.tranches).length} target dates${r.tranches.length < (r.allTranches || r.tranches).length ? ' (' + r.tranches.length + ' in period)' : ''}</span>` : ''}</div><div class="text-xs theme-text-faint">${escapeHTML(r.upiId)}</div><div class="mt-1 flex flex-wrap gap-1">${r.slots.map(sl => `<span class="chip ${sl.paid >= sl.target ? 'chip-emerald' : (sl.paid > 0 ? 'chip-amber' : 'chip-slate')} num">🎯 ${formatShortDate(sl.t.date)} • ${formatINR(sl.target)}${r.isMultiDate ? ` • paid ${formatINR(sl.paid)}` : ''}</span>`).join('')}</div></div>
+            const pct = r.targetAmount > 0 ? Math.min(100, Math.round(r.paid / r.targetAmount * 100)) : 0;
+            const barCls = r.diff >= 0 ? 'bar-green' : (r.paid > 0 ? 'bar-amber' : 'bar-red');
+            const allLeft = (r.allSlots || r.slots).reduce((a, sl) => a + Math.max(0, sl.target - sl.paid), 0);
+            const isOpen = expandedRecon.has(r.id);
+            return `<div class="surface-row recon-row ${isOpen ? 'recon-open' : ''}" onclick="window.toggleReconRow(event, '${r.id}')">
+            <div class="p-4 pb-2 grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:items-center">
+              <div class="lg:col-span-3"><div class="font-extrabold text-sm"><span class="recon-caret">${isOpen ? '▾' : '▸'}</span> ${escapeHTML(r.name)} ${r.isMultiDate ? `<span class="chip chip-blue">${(r.allTranches || r.tranches).length} target dates${r.tranches.length < (r.allTranches || r.tranches).length ? ' (' + r.tranches.length + ' in period)' : ''}</span>` : ''}</div><div class="text-xs theme-text-faint">${escapeHTML(r.upiId)}</div><div class="mt-1 flex flex-wrap gap-1">${r.slots.map(sl => `<span class="chip ${sl.paid >= sl.target ? 'chip-emerald' : (sl.paid > 0 ? 'chip-amber' : 'chip-slate')} num">🎯 ${formatShortDate(sl.t.date)} • ${formatINR(sl.target)}${r.isMultiDate ? ` • paid ${formatINR(sl.paid)}` : ''}</span>`).join('')}</div></div>
               <div class="lg:col-span-2 lg:text-right font-extrabold num">${formatINR(r.targetAmount)}</div>
               <div class="lg:col-span-2 lg:text-right font-extrabold text-blue-600 num">${formatINR(r.paid)}</div>
-              <div class="lg:col-span-2 lg:text-right text-xs font-extrabold num">${r.diff < 0 ? '<span class="chip chip-rose">' + formatINR(Math.abs(r.diff)) + ' Pending</span>' : (r.diff > 0 ? '<span class="chip chip-amber">+' + formatINR(r.diff) + ' Extra</span>' : '<span class="chip chip-emerald">✓ Fully Paid</span>')}</div>
+              <div class="lg:col-span-2 lg:text-right text-xs font-extrabold num">${r.diff < 0 ? '<span class="chip chip-rose">' + formatINR(Math.abs(r.diff)) + ' Pending</span>' + (() => { const age = Math.max(...r.slots.filter(sl => sl.paid < sl.target).map(sl => daysSince(sl.t.date)), 0); return age >= remindDays() ? ' <span class="chip chip-rose" style="background:#e11d48;color:#fff;border-color:#e11d48;">⏰ ' + age + ' days</span>' : ''; })() : (r.diff > 0 ? '<span class="chip chip-amber">+' + formatINR(r.diff) + ' Extra</span>' : '<span class="chip chip-emerald">✓ Fully Paid</span>')}</div>
               <div class="lg:col-span-1 lg:text-center">${proofBtn}</div>
-              <div class="lg:col-span-2 flex justify-end"><button type="button" onclick="window.openTargetRowMenu(event, '${r.id}')" title="More options" aria-label="More options" class="row-menu-btn">⋮</button></div>
+              <div class="lg:col-span-2 flex justify-end items-center gap-1.5">${allLeft > 0.5 ? `<button type="button" onclick="window.payNowForTarget('${r.id}')" class="pay-now-btn" title="Add a payment for this payee">💸 Pay now</button>` : ''}<button type="button" onclick="window.openTargetRowMenu(event, '${r.id}')" title="More options" aria-label="More options" class="row-menu-btn">⋮</button></div>
+            </div>
+            <div class="px-4 pb-3">
+              <div class="recon-bar"><div class="${barCls}" style="width:${pct}%"></div></div>
+              <div class="flex justify-between text-[10.5px] font-extrabold theme-text-faint mt-1"><span>${pct}% paid</span><span>${r.diff < 0 ? formatINR(-r.diff) + ' left' : (r.diff > 0 ? '+' + formatINR(r.diff) + ' extra' : 'Done ✓')}</span></div>
+            </div>
+            ${isOpen ? reconDetailHtml(r) : ''}
             </div>`;
           }).join('');
 
@@ -2565,6 +3026,38 @@ function saveProofToDrive(partyName, fileName, base64Data) {
         ? `<button type="button" onclick="window.toggleShowAllRecon()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-extrabold cursor-pointer shadow">${showAllRecon ? '▲ Show less' : `▼ Show all ${filtered.length} payees`}</button>` : '';
       document.getElementById('payeeReconFooter').innerHTML = `<span>Showing ${visibleRecon.length} of ${filtered.length} payees${q ? ' (search)' : ''}</span>${moreRecon}<span>${range ? 'Period ' : ''}Total Target: <strong class="num">${formatINR(totTarget)}</strong> • Paid: <strong class="text-blue-600 num">${formatINR(totPaid)}</strong> • Balance: <strong class="num ${totPaid - totTarget < 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatINR(totPaid - totTarget)}</strong></span>`;
     }
+
+    // ---- expand a payee row: each target date with its payments ----
+    const expandedRecon = new Set();
+    window.toggleReconRow = function (ev, id) {
+      if (ev && ev.target && ev.target.closest('button, select, a, input, .proof-thumb')) return;
+      if (expandedRecon.has(id)) expandedRecon.delete(id); else expandedRecon.add(id);
+      renderPayeeReconciliation();
+    };
+    function reconDetailHtml(r) {
+      return `<div class="recon-detail">${r.slots.map(sl => {
+        const left = sl.target - sl.paid;
+        return `<div class="recon-slot">
+          <div class="flex flex-wrap justify-between gap-2 text-xs font-extrabold"><span>🎯 Target dated ${escapeHTML(formatShortDate(sl.t.date))}${sl.t.note ? ' • ' + escapeHTML(sl.t.note) : ''}</span>
+          <span class="num">${formatINR(sl.target)} • paid <span class="text-blue-600">${formatINR(sl.paid)}</span> • ${left > 0.5 ? `<span class="text-rose-600">${formatINR(left)} left</span>` : (left < -0.5 ? `<span class="text-amber-600">+${formatINR(-left)} extra</span>` : '<span class="text-emerald-600">done ✓</span>')}</span></div>
+          ${sl.items.length ? `<div class="mt-1.5 space-y-1">${sl.items.map(it => `<div class="flex items-center justify-between gap-2 text-xs"><span class="min-w-0 truncate"><span class="num font-bold">${escapeHTML(formatShortDate(it.u.date))}</span> • ${escapeHTML(it.u.payeeName || '')} • <span class="theme-text-faint num">${escapeHTML(it.u.utr || '')}</span>${it.note ? `<br><span class="text-[10.5px] ${it.carried ? 'text-purple-600' : 'text-amber-600'} font-bold">${it.carried ? '↪' : '↘'} ${escapeHTML(it.note)}</span>` : ''}</span><span class="flex items-center gap-1.5 shrink-0">${isRealPhoto(it.u.proofImg) ? proofThumbsHtml([it.u], 'openUpiProof', '') : ''}<strong class="num text-blue-600">${formatINR(it.part)}</strong></span></div>`).join('')}</div>` : '<div class="mt-1 text-xs theme-text-faint">No payment yet</div>'}
+        </div>`;
+      }).join('')}</div>`;
+    }
+    // ---- Pay now: open Add UPI Payment filled for this payee ----
+    window.payNowForTarget = function (targetId) {
+      const party = getActiveParty();
+      const r = computeTargetReconciliation(party).find(x => (x.allTranches || x.tranches).some(t => t.id === targetId));
+      if (!r) return;
+      const slot = r.allSlots.find(sl => sl.paid < sl.target - 0.5) || r.allSlots[r.allSlots.length - 1];
+      const left = r.allSlots.reduce((a, sl) => a + Math.max(0, sl.target - sl.paid), 0);
+      window.openAddUpiModal();
+      document.getElementById('inpUpiName').value = realName(r.name) || r.name || '';
+      document.getElementById('inpUpiId').value = r.upiId || '';
+      document.getElementById('inpUpiAllocateTarget').value = slot.t.id;
+      if (left > 0) document.getElementById('inpUpiAmount').value = Math.round(left);
+      try { window.showPayeeConfirm(slot.t.id); } catch (e) {}
+    };
 
     // ⋮ menu on a target payee row: PDF / Edit / Delete
     window.openTargetRowMenu = function (ev, targetId) {
@@ -2645,6 +3138,12 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       document.getElementById('inpUpiNote').value = '';
       document.getElementById('inpUpiFile').value = '';
       document.getElementById('upiUploadPreviewWrap').classList.add('hidden');
+      const ocrSt = document.getElementById('ocrStatus'); if (ocrSt) { ocrSt.textContent = ''; ocrSt.className = 'ocr-status'; }
+      const cs = document.getElementById('chipSearch'); if (cs) cs.value = '';
+      chipShowAll = false;
+      window.showPayeeConfirm('');
+      const lastApp = safeStorage.getItem('hisab_last_app');
+      if (lastApp) document.getElementById('inpUpiApp').value = lastApp;
       populateTargetDropdownInUpiModal('');
       window.openModal('addUpiModal');
     };
@@ -2678,6 +3177,107 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       reader.readAsDataURL(file);
     };
 
+    // ==================== READ PAYMENT SCREENSHOT (auto-fill) ====================
+    const OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+    let ocrWorkerPromise = null;
+    function getOcrWorker() {
+      if (!ocrWorkerPromise) {
+        ocrWorkerPromise = (async () => {
+          if (!window.Tesseract) await loadScriptOnce(OCR_LIB);
+          return await window.Tesseract.createWorker('eng');
+        })().catch(e => { ocrWorkerPromise = null; throw e; });
+      }
+      return ocrWorkerPromise;
+    }
+    const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
+    function ymd(y, m, d) { y = Number(y); if (y < 100) y += 2000; if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return ''; return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+    // Pull amount, UTR, name, UPI ID and date out of the text of a PhonePe / GPay / Paytm / BHIM screenshot
+    function parsePaymentText(raw) {
+      const text = String(raw || '').replace(/\r/g, '');
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const out = {};
+      // amount: number next to ₹ / Rs / INR (OCR often reads ₹ as %, F, Z or 2)
+      const amtRe = /(?:₹|rs\.?|inr|[%~£€¥]|\bF|\bZ)\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\.[0-9]{1,2})?|[0-9]{2,7}(?:\.[0-9]{1,2})?)\b/i;
+      for (const l of lines) {
+        if (/balance|cashback|reward|offer|fee|charges/i.test(l)) continue;
+        const m = l.match(amtRe);
+        if (m) { const v = Number(m[1].replace(/,/g, '')); if (v > 0 && v < 1e8) { out.amount = v; break; } }
+      }
+      if (!out.amount) {
+        const m = text.match(/\b([0-9]{1,3}(?:,[0-9]{2,3})+)(?:\.[0-9]{1,2})?\b/);
+        if (m) out.amount = Number(m[1].replace(/,/g, ''));
+      }
+      // UTR / UPI reference: 12 digits
+      const utrRe = /(?:utr|upi\s*(?:transaction|txn|ref(?:erence)?)\s*(?:id|no\.?|number)?|ref(?:erence)?\s*(?:no\.?|number|id)|rrn)\s*[:\-#.]?\s*([0-9][0-9 ]{10,14}[0-9])/i;
+      let m = text.match(utrRe);
+      if (m) { const d = m[1].replace(/\s/g, ''); if (d.length >= 12) out.utr = d.slice(0, 12); }
+      if (!out.utr) { const all = text.match(/\b[0-9]{12}\b/g); if (all) out.utr = all[0]; }
+      // UPI ID / mobile
+      const vpa = text.match(/\b[a-z0-9._\-]{2,}@[a-z]{2,}\b/i);
+      if (vpa && !/^(support|help|care)@/i.test(vpa[0])) out.upiId = vpa[0];
+      // name: the line after "Paid to" / "To" / "Sent to"
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        let nm = '';
+        const inline = l.match(/^(?:paid\s+(?:successfully\s+)?to|sent\s+to|to|banking name|payee name|paying)\s*[:\-]?\s*(.+)$/i);
+        if (inline && inline[1] && !/^[0-9₹%]/.test(inline[1])) nm = inline[1];
+        else if (/^(?:paid\s+(?:successfully\s+)?to|sent\s+to|to|banking name|payee name)\s*[:\-]?$/i.test(l) && lines[i + 1]) nm = lines[i + 1];
+        if (nm.includes('@')) nm = '';
+        nm = nm.replace(/\b(?:upi\s*id|mobile|a\/c|account).*$/i, '').replace(/[^a-zA-Z .&]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (nm.length >= 3 && !/^(you|self|your|bank|phonepe|google|paytm|transaction|successful)/i.test(nm)) {
+          out.name = nm.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+          const nextLines = (lines[i + 1] || '') + ' ' + (lines[i + 2] || '');
+          if (!out.upiId) { const mob = nextLines.match(/\b[6-9][0-9]{9}\b/); if (mob) out.upiId = mob[0]; }
+          break;
+        }
+      }
+      if (!out.upiId) { const mob = text.match(/(?:\+91[\s-]?)?\b([6-9][0-9]{9})\b/); if (mob) out.upiId = mob[1]; }
+      // date
+      let dm = text.match(/\b([0-3]?[0-9])\s*(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*[,]?\s+(20[0-9]{2})\b/i);
+      if (dm) out.date = ymd(dm[3], MONTHS[dm[2].toLowerCase()], Number(dm[1]));
+      if (!out.date) { dm = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\s+([0-3]?[0-9]),?\s+(20[0-9]{2})\b/i); if (dm) out.date = ymd(dm[3], MONTHS[dm[1].toLowerCase()], Number(dm[2])); }
+      if (!out.date) { dm = text.match(/\b([0-3]?[0-9])[\/\-.]([01]?[0-9])[\/\-.](20[0-9]{2}|[0-9]{2})\b/); if (dm) out.date = ymd(dm[3], Number(dm[2]), Number(dm[1])); }
+      // which app
+      if (/phonepe/i.test(text)) out.app = 'PhonePe';
+      else if (/google pay|g pay|gpay/i.test(text)) out.app = 'GPay';
+      else if (/paytm/i.test(text)) out.app = 'Paytm';
+      else if (/bhim/i.test(text)) out.app = 'BHIM';
+      return out;
+    }
+    window.__parsePaymentText = parsePaymentText;
+
+    window.readUpiScreenshot = async function (input) {
+      const file = input && input.files && input.files[0];
+      const st = document.getElementById('ocrStatus');
+      if (!file || !st) return;
+      st.className = 'ocr-status ocr-busy';
+      st.textContent = '🔍 Reading screenshot… (first time takes a little longer)';
+      try {
+        const worker = await getOcrWorker();
+        const { data } = await worker.recognize(file);
+        const r = parsePaymentText(data && data.text);
+        const filled = [];
+        const set = (id, v, label, force) => { const el = document.getElementById(id); if (el && v && (force || !el.value)) { el.value = v; filled.push(label); } };
+        set('inpUpiAmount', r.amount ? String(r.amount) : '', 'amount', true);
+        set('inpUpiUtr', r.utr, 'UTR', true);
+        set('inpUpiName', r.name, 'name');
+        set('inpUpiId', r.upiId, 'UPI/mobile');
+        set('inpUpiDate', r.date, 'date', true);
+        if (r.app) {
+          const sel = document.getElementById('inpUpiApp');
+          const opt = sel && [...sel.options].find(o => o.value.toLowerCase().startsWith(r.app.toLowerCase()));
+          if (opt && !safeStorage.getItem('hisab_last_app')) sel.value = opt.value;
+        }
+        if (r.name || r.upiId) { try { window.autoMatchTargetDropdown(); } catch (e) {} }
+        if (filled.length) { st.className = 'ocr-status ocr-ok'; st.textContent = `✓ Filled ${filled.join(', ')} — please check before saving`; }
+        else { st.className = 'ocr-status ocr-warn'; st.textContent = 'Could not read the details — please type them'; }
+      } catch (e) {
+        console.error(e);
+        st.className = 'ocr-status ocr-warn';
+        st.textContent = 'Screenshot reading needs internet — please type the details';
+      }
+    };
+
     window.submitAddUpi = async function (e) {
       e.preventDefault();
       const party = getActiveParty();
@@ -2688,8 +3288,18 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       const amount = Number(document.getElementById('inpUpiAmount').value);
       const date = document.getElementById('inpUpiDate').value;
       const appMode = document.getElementById('inpUpiApp').value;
+      safeStorage.setItem('hisab_last_app', appMode);
       const utr = document.getElementById('inpUpiUtr').value.trim() || ('UTR' + Math.floor(100000000 + Math.random() * 900000000));
       const note = document.getElementById('inpUpiNote').value.trim();
+      const utrKey = String(utr).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^UTR/, '');
+      if (utrKey.length >= 6 && !/^(NA|NIL)$/.test(utrKey)) {
+        let dup = null;
+        state.parties.forEach(p => (p.upiHisab || []).forEach(u => {
+          if (dup || u.id === editId) return;
+          if (String(u.utr || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^UTR/, '') === utrKey) dup = { u, p };
+        }));
+        if (dup && !confirm(`⚠️ This UTR is already saved:\n\n${payeeNameOf(dup.u, dup.p)} • ${formatINR(dup.u.amount)} • ${formatShortDate(dup.u.date)}${dup.p.id !== party.id ? ' • party: ' + dup.p.name : ''}\n\nSave this payment anyway?`)) return;
+      }
       const fileInput = document.getElementById('inpUpiFile');
       const uploadedImg = await compressImageFile(fileInput.files?.[0]);
       const finalProofImg = uploadedImg;
@@ -3437,9 +4047,18 @@ function saveProofToDrive(partyName, fileName, base64Data) {
       applyThemeUI(savedTheme === 'dark');
       window.openPartyWorkspace('P-1');
       window.switchTab('UPI');
+      try { safeStorage.removeItem('hisab_recycle_bin_v1'); } catch (e) {}
+      safeStorage.removeItem('hisab_pin_hash_v1');
+      // offline support (works when the app is opened from the website / installed app)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      }
+      const offlineNote = () => { if (navigator.onLine === false) updateCloudSyncBadge('ERROR', 'Offline — entries saved on this device'); };
+      window.addEventListener('offline', offlineNote);
+      offlineNote();
       if (getGasWebAppUrl()) {
         updateCloudSyncBadge('CONNECTED');
-        window.pullAllFromGoogleSheet(false);
+        window.syncNow(false);
       } else {
         updateCloudSyncBadge('LOCAL');
       }
