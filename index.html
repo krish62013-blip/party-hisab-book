@@ -149,6 +149,10 @@
     .pc-v { font-size: 13px; font-weight: 900; }
     .qa-btn { padding: 6px 10px; border-radius: 10px; border: 1.5px solid rgba(37,99,235,0.45); background: rgba(37,99,235,0.08); color: #1d4ed8; font-size: 12px; font-weight: 800; cursor: pointer; }
     html.dark-mode .qa-btn { color: #93c5fd; }
+    .charge-cell { display: inline-flex; flex-direction: column; align-items: flex-end; border: 0; background: transparent; color: #be185d; font-weight: 800; font-size: 13px; cursor: pointer; line-height: 1.2; }
+    .charge-pct { font-size: 10.5px; font-weight: 800; opacity: .8; }
+    .charge-add { padding: 3px 8px; border-radius: 8px; border: 1px dashed rgba(190,24,93,0.5); background: rgba(236,72,153,0.06); color: #be185d; font-size: 11px; font-weight: 800; cursor: pointer; }
+    html.dark-mode .charge-cell, html.dark-mode .charge-add { color: #f9a8d4; }
     .recon-row { cursor: pointer; }
     .recon-row.recon-open { background: rgba(168,85,247,0.07) !important; }
     .recon-caret { display: inline-block; width: 12px; color: #9333ea; }
@@ -327,6 +331,42 @@
     </div>
   </header>
 
+  <!-- ==================== CHARGES RECEIVED ==================== -->
+  <div id="chargesModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border shadow-2xl">
+      <div class="px-5 py-4 bg-gradient-to-r from-rose-500 to-pink-600 text-white flex items-center justify-between">
+        <div><div class="font-extrabold text-base">💼 Charges Received</div><div class="text-xs font-semibold opacity-90">A % of the amount received — saved as a debit</div></div>
+        <button type="button" onclick="window.closeModal('chargesModal')" class="w-9 h-9 rounded-xl bg-white/20 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="window.submitCharges(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-extrabold theme-text-muted mb-1.5">Charges on which amount?</label>
+          <div id="chargeBaseOptions" class="space-y-1.5"></div>
+          <input type="number" id="inpChargeCustomBase" min="1" step="any" placeholder="Type the amount (₹)" oninput="window.updateChargePreview()" class="hidden mt-2 w-full px-3 py-2 rounded-xl border text-sm font-extrabold num">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-extrabold theme-text-muted mb-1">Charges % *</label>
+            <div class="flex items-center gap-1.5"><input type="number" id="inpChargePct" required min="0.01" max="100" step="any" oninput="window.updateChargePreview()" class="w-full px-3 py-2 rounded-xl border text-sm font-extrabold num"><span class="font-extrabold">%</span></div>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold theme-text-muted mb-1">Date *</label>
+            <input type="date" id="inpChargeDate" required class="w-full px-3 py-2 rounded-xl border text-sm font-semibold">
+          </div>
+        </div>
+        <div id="chargePreview" class="p-3 rounded-xl text-center font-extrabold" style="background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.3);"></div>
+        <div>
+          <label class="block text-xs font-extrabold theme-text-muted mb-1">Narration</label>
+          <input type="text" id="inpChargeNote" placeholder="e.g. Service charges for November" class="w-full px-3 py-2 rounded-xl border text-sm">
+        </div>
+        <div class="pt-2 flex justify-end gap-2 border-t theme-border">
+          <button type="button" onclick="window.closeModal('chargesModal')" class="px-4 py-2 rounded-xl border theme-border font-bold text-sm cursor-pointer">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold text-sm cursor-pointer">Save Charges</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <button type="button" id="fabAddUpi" class="fab-add hidden-fab" onclick="window.openAddUpiModal()" title="Add UPI payment" aria-label="Add UPI payment">＋</button>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
@@ -415,8 +455,8 @@
       <!-- AT A GLANCE -->
       <div id="glanceStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
 
-      <!-- TOP 5 KPI SUMMARY CARDS -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <!-- TOP KPI SUMMARY CARDS -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="surface-card p-4 rounded-2xl border-2 border-emerald-500/30 relative overflow-hidden">
           <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Total Received</div>
@@ -431,6 +471,13 @@
           <div id="cardReturnedSub" class="text-[11px] font-semibold theme-text-faint mt-1">₹0 Cash + ₹0 UPI</div>
         </div>
 
+        <div class="surface-card p-4 rounded-2xl border-2 border-pink-500/35 relative overflow-hidden">
+          <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-rose-500 to-pink-500"></div>
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-pink-600">💼 Charges Received</div>
+          <div id="cardCharges" class="text-xl sm:text-2xl font-extrabold text-pink-600 num mt-1">₹0</div>
+          <div id="cardChargesSub" class="text-[11px] font-semibold theme-text-faint mt-1">No charges yet</div>
+        </div>
+
         <div class="surface-card p-4 rounded-2xl border-2 border-amber-500/35 relative overflow-hidden">
           <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 to-orange-500"></div>
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">Open UPI</div>
@@ -442,7 +489,7 @@
           <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-purple-600 to-fuchsia-500"></div>
           <div class="text-[11px] font-extrabold uppercase tracking-wider text-purple-600">O/S (Excl. Open UPI)</div>
           <div id="cardMainOs" class="text-xl sm:text-2xl font-extrabold text-purple-600 num mt-1">₹0</div>
-          <div class="text-[11px] font-semibold theme-text-faint mt-1">Main Ledger O/S</div>
+          <div class="text-[11px] font-semibold theme-text-faint mt-1">Received − Returned − Charges</div>
         </div>
 
         <div class="bg-gradient-to-br from-indigo-950 via-purple-950 to-rose-950 text-white p-4 rounded-2xl border-2 border-rose-500/50 shadow-md relative overflow-hidden">
@@ -500,10 +547,11 @@
           </div>
           <div class="hidden lg:grid lg:grid-cols-12 gap-3 px-4 py-2.5 surface-subtle border-b text-[11px] font-extrabold uppercase tracking-wider theme-text-faint">
             <div class="col-span-2">Date &amp; Type</div>
-            <div class="col-span-4">Bank / Narration</div>
+            <div class="col-span-3">Bank / Narration</div>
             <div class="col-span-2 text-right">Credit / Debit</div>
+            <div class="col-span-1 text-right text-rose-500">Charges</div>
             <div class="col-span-2 text-right">Running O/S</div>
-            <div class="col-span-2 text-right">Proof (Screenshot)</div>
+            <div class="col-span-2 text-right">Edit / Proof</div>
           </div>
           <div id="mainLedgerList" class="theme-divide divide-y text-sm"></div>
         </div>
@@ -799,10 +847,11 @@
       </div>
       <form onsubmit="window.submitMainEntry(event)" class="p-5 space-y-4">
         <input type="hidden" id="mainEntryType">
+        <input type="hidden" id="editMainEntryId">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-extrabold theme-text-muted mb-1">Amount (₹) *</label>
-            <input type="number" id="inpMainAmount" required min="1" step="any" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num">
+            <input type="number" id="inpMainAmount" oninput="window.updateMainChargePreview && window.updateMainChargePreview()" required min="1" step="any" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num">
           </div>
           <div>
             <label class="block text-xs font-extrabold theme-text-muted mb-1">Date *</label>
@@ -816,6 +865,15 @@
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">Narration *</label>
           <input type="text" id="inpMainNote" required class="w-full px-3.5 py-2 rounded-xl border text-sm">
+        </div>
+        <div id="mainChargesBox" class="hidden p-3 rounded-2xl border-2 border-dashed border-rose-300" style="background:linear-gradient(135deg,rgba(244,63,94,0.07),rgba(236,72,153,0.04));">
+          <label class="block text-xs font-extrabold text-rose-600 mb-1">💼 Charges Received — how much % of this amount?</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="inpMainChargePct" min="0" max="100" step="any" placeholder="e.g. 2" oninput="window.updateMainChargePreview()" class="w-28 px-3 py-2 rounded-xl border text-sm font-extrabold num">
+            <span class="text-sm font-extrabold">%</span>
+            <div id="mainChargePreview" class="text-xs font-bold theme-text-muted"></div>
+          </div>
+          <div class="text-[10.5px] font-semibold theme-text-faint mt-1">Shown in the Charges column of this entry and <strong>debited</strong> from the balance. Leave empty or 0 for no charges. You can edit it later with ✏️.</div>
         </div>
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">📎 Proof — Screenshot / Cash Receipt Photo</label>
@@ -1086,7 +1144,7 @@ const SPREADSHEET_ID = '14jp0hrU_fz-ROi9EER4E1nAYdnd2EBegSHEaR3JgSes';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const action = p.action || 'PING';
-  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 4 };
+  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 5 };
   try {
     if (action === 'LOAD_ALL' || action === 'pull') result = loadAllData();
   } catch (err) {
@@ -1220,7 +1278,8 @@ function parseJson(v, fallback) { try { const x = JSON.parse(str(v)); return x |
 
 function ledgerType(t, batchId) {
   const s = str(t).toUpperCase().replace(/\\s+/g, '_');
-  if (s === 'RECEIVED' || s === 'OS_BF' || s === 'UPI_CLUB' || s === 'CASH_RETURN') return s;
+  if (s === 'RECEIVED' || s === 'OS_BF' || s === 'UPI_CLUB' || s === 'CASH_RETURN' || s === 'CHARGES') return s;
+  if (s.indexOf('CHARGE') > -1) return 'CHARGES';
   if (s.indexOf('BF') > -1 || s.indexOf('OPENING') > -1) return 'OS_BF';
   if (s.indexOf('RECEIV') > -1 || s === 'IN' || s === 'CREDIT') return 'RECEIVED';
   return batchId ? 'UPI_CLUB' : 'CASH_RETURN';
@@ -2150,6 +2209,7 @@ function dailyBackup() {
         });
         (p.mainLedger || []).forEach(r => {
           if (typeof r.date === 'string' && r.date.length > 10 && isDateLike(r.date)) r.date = r.date.slice(0, 10);
+          if (r.type !== 'CHARGES' && /^charges\s*@/i.test(String(r.bankDetails || ''))) r.type = 'CHARGES';
         });
       });
       return st;
@@ -2522,20 +2582,21 @@ function dailyBackup() {
 
     function getPartyMetrics(party) {
       const activeEntries = (party.mainLedger || []).filter(e => !e.settlementId);
-      let openingBf = 0, totalReceived = 0, cashReturned = 0, clubbedUpiReturned = 0;
+      let openingBf = 0, totalReceived = 0, cashReturned = 0, clubbedUpiReturned = 0, chargesTotal = 0;
       activeEntries.forEach(e => {
         const amt = Number(e.amount) || 0;
         if (e.type === 'OS_BF') openingBf += amt;
         else if (e.type === 'RECEIVED') totalReceived += amt;
         else if (e.type === 'CASH_RETURN') cashReturned += amt;
         else if (e.type === 'UPI_CLUB') clubbedUpiReturned += amt;
+        else if (e.type === 'CHARGES') chargesTotal += amt;
       });
-      const totalReturnedMain = cashReturned + clubbedUpiReturned;
+      const totalReturnedMain = cashReturned + clubbedUpiReturned;   // charges are kept separate
       const openUpiList = (party.upiHisab || []).filter(u => u.status === 'OPEN');
       const openUpiAmount = openUpiList.reduce((acc, u) => acc + (Number(u.amount) || 0), 0);
-      const mainOs = openingBf + totalReceived - totalReturnedMain;
+      const mainOs = openingBf + totalReceived - totalReturnedMain - chargesTotal;
       const netOs = mainOs - openUpiAmount;
-      return { activeEntries, openingBf, totalReceived, cashReturned, clubbedUpiReturned, totalReturnedMain, openUpiList, openUpiAmount, mainOs, netOs };
+      return { activeEntries, openingBf, totalReceived, cashReturned, clubbedUpiReturned, chargesTotal, totalReturnedMain, openUpiList, openUpiAmount, mainOs, netOs };
     }
 
     function getActiveParty() { return state.parties.find(p => p.id === activePartyId) || state.parties[0]; }
@@ -2679,6 +2740,12 @@ function dailyBackup() {
       document.getElementById('cardReceivedSub').textContent = `${recCount} credit entr${recCount === 1 ? 'y' : 'ies'}`;
       document.getElementById('cardReturned').textContent = formatINR(m.totalReturnedMain);
       document.getElementById('cardReturnedSub').textContent = `${formatINR(m.cashReturned)} Cash + ${formatINR(m.clubbedUpiReturned)} UPI`;
+      const chEl = document.getElementById('cardCharges');
+      if (chEl) {
+        chEl.textContent = formatINR(m.chargesTotal);
+        const nCh = m.activeEntries.filter(e => e.type === 'CHARGES').length;
+        document.getElementById('cardChargesSub').textContent = nCh ? `${nCh} charge entr${nCh === 1 ? 'y' : 'ies'} • deducted from O/S` : 'No charges yet';
+      }
       document.getElementById('cardOpenUpi').textContent = formatINR(m.openUpiAmount);
       document.getElementById('cardOpenUpiSub').textContent = `${m.openUpiList.length} open payout${m.openUpiList.length === 1 ? '' : 's'}`;
       document.getElementById('cardMainOs').textContent = formatINR(m.mainOs);
@@ -2717,10 +2784,15 @@ function dailyBackup() {
     }
 
     function typeChip(t) {
-      const map = { RECEIVED: ['chip-emerald', '⬇ Received'], CASH_RETURN: ['chip-amber', '💵 Cash Returned'], UPI_CLUB: ['chip-blue', '📲 UPI Batch'], OS_BF: ['chip-purple', '📌 Opening O/S'] };
+      const map = { RECEIVED: ['chip-emerald', '⬇ Received'], CASH_RETURN: ['chip-amber', '💵 Cash Returned'], UPI_CLUB: ['chip-blue', '📲 UPI Batch'], OS_BF: ['chip-purple', '📌 Opening O/S'], CHARGES: ['chip-rose', '💼 Charges'] };
       const m = map[t] || ['chip-slate', escapeHTML(t || '')];
       return `<span class="chip ${m[0]}">${m[1]}</span>`;
     }
+
+    // charges are kept as their own debit entry with id "<received id>-CH" (so the Sheet keeps them), shown in the received row
+    function chargeEntryOf(party, recId) { return (party.mainLedger || []).find(x => x.id === recId + '-CH' && x.type === 'CHARGES'); }
+    function chargePctOf(ch) { const m = String((ch && ch.bankDetails) || '').match(/@\s*([0-9.]+)\s*%/); return m ? Number(m[1]) : ''; }
+    function isLinkedCharge(party, e) { return e.type === 'CHARGES' && /-CH$/.test(e.id) && (party.mainLedger || []).some(x => x.id === e.id.slice(0, -3) && x.type === 'RECEIVED' && !x.settlementId); }
 
     function renderMainLedger() {
       const party = getActiveParty();
@@ -2729,7 +2801,7 @@ function dailyBackup() {
       const mr = mainRange();
       setPeriodLabel('mainPeriodLabel', mr, 'No date filter — PDF will include all active entries', mr ? `${m.activeEntries.filter(e => inRange(e.date, mr.from, mr.to)).length} entries in period` : '');
       document.getElementById('mainEntryCountLabel').textContent = `${m.activeEntries.length} active entr${m.activeEntries.length === 1 ? 'y' : 'ies'}`;
-      const sorted = [...m.activeEntries].sort((a, b) => a.date.localeCompare(b.date));
+      const sorted = [...m.activeEntries].filter(e => !isLinkedCharge(party, e)).sort((a, b) => a.date.localeCompare(b.date));
       let running = 0;
       listEl.innerHTML = sorted.length === 0
         ? `<div class="p-8 text-center text-xs font-bold theme-text-faint">No active entries in Main Ledger.</div>`
@@ -2737,12 +2809,20 @@ function dailyBackup() {
             const amt = Number(e.amount) || 0;
             const isCredit = e.type === 'RECEIVED' || e.type === 'OS_BF';
             running += isCredit ? amt : -amt;
+            const ch = e.type === 'RECEIVED' ? chargeEntryOf(party, e.id) : null;
+            if (ch) running -= Number(ch.amount) || 0;
+            const chargeCell = e.type === 'RECEIVED'
+              ? (ch ? `<button type="button" onclick="window.openEditMainEntry('${e.id}', true)" class="charge-cell" title="Edit charges"><span class="num">-${formatINR(ch.amount)}</span><span class="charge-pct">${chargePctOf(ch)}% ✏️</span></button>`
+                    : `<button type="button" onclick="window.openEditMainEntry('${e.id}', true)" class="charge-add">+ Add %</button>`)
+              : '<span class="text-xs theme-text-faint">—</span>';
+            const canEdit = e.type === 'RECEIVED' || e.type === 'CASH_RETURN' || e.type === 'CHARGES' || e.type === 'OS_BF';
             return `<div class="p-4 surface-row grid grid-cols-1 lg:grid-cols-12 gap-2.5 lg:items-center">
               <div class="lg:col-span-2 text-xs font-extrabold num">${formatShortDate(e.date)}<br>${typeChip(e.type)}</div>
-              <div class="lg:col-span-4"><div class="font-extrabold text-sm">${escapeHTML(e.narration)}</div><div class="text-xs theme-text-faint">${escapeHTML(e.bankDetails || '')}</div></div>
+              <div class="lg:col-span-3"><div class="font-extrabold text-sm">${escapeHTML(e.narration)}</div><div class="text-xs theme-text-faint">${escapeHTML(e.bankDetails || '')}</div></div>
               <div class="lg:col-span-2 lg:text-right font-extrabold num ${isCredit ? 'text-emerald-600' : 'text-rose-500'}">${isCredit ? '+' : '-'}${formatINR(amt)}</div>
+              <div class="lg:col-span-1 lg:text-right"><span class="lg:hidden text-[10px] font-extrabold theme-text-faint mr-1">CHARGES:</span>${chargeCell}</div>
               <div class="lg:col-span-2 lg:text-right font-extrabold num">${formatINR(running)}</div>
-              <div class="lg:col-span-2 flex lg:justify-end items-center gap-1.5 flex-wrap">${isRealPhoto(e.proofImg) ? proofThumbsHtml([e], 'openMainProof', '') : ''}<button type="button" onclick="window.pickMainProof('${e.id}')" class="px-2.5 py-1 rounded-lg ${isRealPhoto(e.proofImg) ? 'border theme-border theme-text-muted' : 'bg-emerald-600 text-white'} text-xs font-extrabold cursor-pointer">${isRealPhoto(e.proofImg) ? 'Change' : '📎 Add proof'}</button></div>
+              <div class="lg:col-span-2 flex lg:justify-end items-center gap-1.5 flex-wrap">${canEdit ? `<button type="button" onclick="window.openEditMainEntry('${e.id}')" class="px-2.5 py-1 rounded-lg border theme-border text-indigo-600 text-xs font-extrabold cursor-pointer" title="Edit entry">✏️ Edit</button>` : ''}${isRealPhoto(e.proofImg) ? proofThumbsHtml([e], 'openMainProof', '') : ''}<button type="button" onclick="window.pickMainProof('${e.id}')" class="px-2.5 py-1 rounded-lg ${isRealPhoto(e.proofImg) ? 'border theme-border theme-text-muted' : 'bg-emerald-600 text-white'} text-xs font-extrabold cursor-pointer">${isRealPhoto(e.proofImg) ? 'Change' : '📎 Add proof'}</button></div>
             </div>`;
           }).join('');
     }
@@ -3483,6 +3563,7 @@ function dailyBackup() {
     };
 
     window.openMainEntryModal = function (type) {
+      document.getElementById('editMainEntryId').value = '';
       document.getElementById('mainEntryType').value = type;
       document.getElementById('inpMainAmount').value = '';
       document.getElementById('inpMainDate').value = new Date().toISOString().slice(0, 10);
@@ -3490,6 +3571,12 @@ function dailyBackup() {
       document.getElementById('inpMainNote').value = '';
       document.getElementById('inpMainFile').value = '';
       document.getElementById('mainEntryTitle').textContent = type === 'RECEIVED' ? '+ Payment Received' : '+ Cash Returned';
+      const cb = document.getElementById('mainChargesBox');
+      if (cb) {
+        cb.classList.toggle('hidden', type !== 'RECEIVED');
+        document.getElementById('inpMainChargePct').value = safeStorage.getItem('hisab_last_charge_pct') || '';
+        window.updateMainChargePreview();
+      }
       window.openModal('mainEntryModal');
     };
 
@@ -3531,14 +3618,141 @@ function dailyBackup() {
       const narration = document.getElementById('inpMainNote').value.trim();
       const mainFileInput = document.getElementById('inpMainFile');
       const uploaded = await compressImageFile(mainFileInput.files?.[0]);
+      const editId = document.getElementById('editMainEntryId').value;
+      if (editId) {
+        const ent = (party.mainLedger || []).find(x => x.id === editId);
+        if (!ent) { showToast('Entry not found'); return; }
+        Object.assign(ent, { amount, date, bankDetails, narration });
+        if (uploaded) ent.proofImg = uploaded;
+        let msg = 'Entry updated ✓';
+        if (ent.type === 'RECEIVED') {
+          const pct = Number(document.getElementById('inpMainChargePct').value) || 0;
+          const ch = chargeEntryOf(party, editId);
+          if (pct > 0) {
+            const chAmt = Math.round(amount * pct) / 100;
+            const fields = { date, amount: chAmt, bankDetails: `Charges @ ${pct}% on ${formatINR(amount)}`, narration: `Charges on payment received${narration ? ' — ' + narration : ''}` };
+            if (ch) Object.assign(ch, fields);
+            else party.mainLedger.push({ id: editId + '-CH', type: 'CHARGES', batchId: null, settlementId: null, proofImg: null, ...fields });
+            safeStorage.setItem('hisab_last_charge_pct', String(pct));
+            msg += ` • charges ${formatINR(chAmt)} (${pct}%)`;
+          } else if (ch) {
+            party.mainLedger = party.mainLedger.filter(x => x !== ch);
+            msg += ' • charges removed';
+          }
+        }
+        saveState();
+        window.closeModal('mainEntryModal');
+        if (mainFileInput) mainFileInput.value = '';
+        renderWorkspace();
+        showToast(msg);
+        if (uploaded) uploadProofInBackground(party.id, 'mainLedger', editId, `MAIN_${ent.type}_${date}.jpg`, uploaded);
+        return;
+      }
       const newMainId = 'M-' + Date.now();
       party.mainLedger.push({ id: newMainId, date, type, amount, bankDetails, narration, batchId: null, settlementId: null, proofImg: uploaded || makeReceiptSVG(type === 'RECEIVED' ? 'BANK' : 'CASH', party.name, formatINR(amount), formatShortDate(date), 'REF-' + Math.floor(10000 + Math.random() * 89999), bankDetails) });
+      // charges on this payment (debit)
+      let chargeMsg = '';
+      if (type === 'RECEIVED') {
+        const pct = Number(document.getElementById('inpMainChargePct').value);
+        if (pct > 0) {
+          const ch = Math.round(amount * pct) / 100;
+          safeStorage.setItem('hisab_last_charge_pct', String(pct));
+          party.mainLedger.push({ id: newMainId + '-CH', date, type: 'CHARGES', amount: ch, bankDetails: `Charges @ ${pct}% on ${formatINR(amount)}`, narration: `Charges on payment received${narration ? ' — ' + narration : ''}`, batchId: null, settlementId: null, proofImg: null });
+          chargeMsg = ` + charges ${formatINR(ch)} (${pct}%)`;
+        }
+      }
       saveState();
       window.closeModal('mainEntryModal');
       if (mainFileInput) mainFileInput.value = '';
       renderWorkspace();
-      showToast('Ledger entry saved');
+      showToast('Ledger entry saved' + chargeMsg);
       if (uploaded) uploadProofInBackground(party.id, 'mainLedger', newMainId, `MAIN_${type}_${date}.jpg`, uploaded);
+    };
+
+    // ---- Edit a main ledger entry (and its charges) ----
+    window.openEditMainEntry = function (id, focusCharges) {
+      const party = getActiveParty();
+      const e = (party.mainLedger || []).find(x => x.id === id);
+      if (!e) return;
+      window.openMainEntryModal(e.type === 'RECEIVED' ? 'RECEIVED' : e.type);
+      document.getElementById('editMainEntryId').value = id;
+      document.getElementById('inpMainAmount').value = e.amount;
+      document.getElementById('inpMainDate').value = String(e.date).slice(0, 10);
+      document.getElementById('inpMainBank').value = e.bankDetails || '';
+      document.getElementById('inpMainNote').value = e.narration || '';
+      const titles = { RECEIVED: '✏️ Edit Payment Received', CASH_RETURN: '✏️ Edit Cash Returned', CHARGES: '✏️ Edit Charges', OS_BF: '✏️ Edit Opening O/S' };
+      document.getElementById('mainEntryTitle').textContent = titles[e.type] || '✏️ Edit entry';
+      if (e.type === 'RECEIVED') {
+        const ch = chargeEntryOf(party, id);
+        document.getElementById('inpMainChargePct').value = ch ? chargePctOf(ch) : '';
+        window.updateMainChargePreview();
+        if (focusCharges) setTimeout(() => { const el = document.getElementById('inpMainChargePct'); el.focus(); el.select && el.select(); }, 80);
+      }
+    };
+
+    // ---- Charges Received (a % of the amount received, saved as a debit) ----
+    window.updateMainChargePreview = function () {
+      const el = document.getElementById('mainChargePreview');
+      if (!el) return;
+      const amt = Number(document.getElementById('inpMainAmount').value) || 0;
+      const pct = Number(document.getElementById('inpMainChargePct').value) || 0;
+      el.innerHTML = pct > 0 && amt > 0 ? `= <span class="text-rose-600 font-extrabold num">${formatINR(Math.round(amt * pct) / 100)}</span> charges (debit)` : '';
+    };
+    function chargeBases(party) {
+      const m = getPartyMetrics(party);
+      const charged = m.chargesTotal || 0;
+      const rec = m.activeEntries.filter(e => e.type === 'RECEIVED').sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const opts = [{ key: 'TOTAL', label: `Total amount received (active hisab)`, amount: m.totalReceived }];
+      rec.slice(0, 8).forEach(e => opts.push({ key: e.id, label: `${formatShortDate(e.date)} • ${e.narration || e.bankDetails || 'Payment received'}`, amount: Number(e.amount) || 0 }));
+      opts.push({ key: 'CUSTOM', label: 'Another amount (type it)', amount: 0 });
+      return { opts, charged };
+    }
+    window.openChargesModal = function () {
+      const party = getActiveParty();
+      const { opts, charged } = chargeBases(party);
+      document.getElementById('chargeBaseOptions').innerHTML = opts.map((o, i) => `<label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border theme-border cursor-pointer text-xs font-bold">
+          <span class="flex items-center gap-2 min-w-0"><input type="radio" name="chargeBase" value="${o.key}" data-amt="${o.amount}" ${i === 0 ? 'checked' : ''} onchange="window.updateChargePreview()"><span class="truncate">${escapeHTML(o.label)}</span></span>
+          ${o.key !== 'CUSTOM' ? `<span class="num font-extrabold shrink-0">${formatINR(o.amount)}</span>` : ''}</label>`).join('') +
+        (charged ? `<div class="text-[11px] font-bold text-rose-600 mt-1">Charges already added in this hisab: ${formatINR(charged)}</div>` : '');
+      document.getElementById('inpChargePct').value = safeStorage.getItem('hisab_last_charge_pct') || '';
+      document.getElementById('inpChargeDate').value = todayStr();
+      document.getElementById('inpChargeNote').value = '';
+      document.getElementById('inpChargeCustomBase').value = '';
+      window.updateChargePreview();
+      window.openModal('chargesModal');
+    };
+    function chargeBaseNow() {
+      const r = document.querySelector('input[name="chargeBase"]:checked');
+      const custom = document.getElementById('inpChargeCustomBase');
+      const isCustom = r && r.value === 'CUSTOM';
+      custom.classList.toggle('hidden', !isCustom);
+      return { key: r ? r.value : 'TOTAL', amount: isCustom ? (Number(custom.value) || 0) : Number(r ? r.dataset.amt : 0) || 0, label: r ? r.parentElement.textContent.trim() : '' };
+    }
+    window.updateChargePreview = function () {
+      const b = chargeBaseNow();
+      const pct = Number(document.getElementById('inpChargePct').value) || 0;
+      const ch = Math.round(b.amount * pct) / 100;
+      document.getElementById('chargePreview').innerHTML = b.amount > 0 && pct > 0
+        ? `<div class="text-xs theme-text-muted">${pct}% of ${formatINR(b.amount)}</div><div class="text-xl text-rose-600 num">${formatINR(ch)}</div><div class="text-[11px] theme-text-faint">will be debited from the balance</div>`
+        : '<div class="text-xs theme-text-faint">Choose the amount and type the % to see the charges</div>';
+    };
+    window.submitCharges = function (e) {
+      e.preventDefault();
+      const party = getActiveParty();
+      const b = chargeBaseNow();
+      const pct = Number(document.getElementById('inpChargePct').value) || 0;
+      const date = document.getElementById('inpChargeDate').value;
+      if (!(b.amount > 0)) { showToast('Choose or type the amount first'); return; }
+      if (!(pct > 0)) { showToast('Type the charges %'); return; }
+      const ch = Math.round(b.amount * pct) / 100;
+      const base = b.key === 'TOTAL' ? `total received ${formatINR(b.amount)}` : formatINR(b.amount);
+      const note = document.getElementById('inpChargeNote').value.trim();
+      party.mainLedger.push({ id: 'M-' + Date.now() + '-CH', date, type: 'CHARGES', amount: ch, bankDetails: `Charges @ ${pct}% on ${base}`, narration: note || `Charges received @ ${pct}%`, batchId: null, settlementId: null, proofImg: null });
+      safeStorage.setItem('hisab_last_charge_pct', String(pct));
+      saveState();
+      window.closeModal('chargesModal');
+      renderWorkspace();
+      showToast(`Charges ${formatINR(ch)} saved (debit)`);
     };
 
     window.openSettleModal = function () {
@@ -3998,11 +4212,13 @@ function dailyBackup() {
       const signed = e => ((e.type === 'RECEIVED' || e.type === 'OS_BF') ? 1 : -1) * (Number(e.amount) || 0);
       // balance of everything before the period is carried in as the opening balance
       const openingBal = mr && mr.from ? all.filter(e => String(e.date).slice(0, 10) < mr.from).reduce((s, e) => s + signed(e), 0) : 0;
-      const sorted = mr ? all.filter(e => inRange(e.date, mr.from, mr.to)) : all;
-      if (mr && !sorted.length) { showToast('No main ledger entries in this period'); return; }
+      const sortedAll = mr ? all.filter(e => inRange(e.date, mr.from, mr.to)) : all;
+      if (mr && !sortedAll.length) { showToast('No main ledger entries in this period'); return; }
+      const sorted = sortedAll.filter(e => !isLinkedCharge(party, e));
+      const periodCharges = sortedAll.filter(e => e.type === 'CHARGES').reduce((a, e) => a + (Number(e.amount) || 0), 0);
       let running = openingBal;
-      const periodIn = sorted.filter(e => signed(e) > 0).reduce((s, e) => s + signed(e), 0);
-      const periodOut = sorted.filter(e => signed(e) < 0).reduce((s, e) => s - signed(e), 0);
+      const periodIn = sortedAll.filter(e => signed(e) > 0).reduce((s, e) => s + signed(e), 0);
+      const periodOut = sortedAll.filter(e => signed(e) < 0 && e.type !== 'CHARGES').reduce((s, e) => s - signed(e), 0);
       window.__stmtProofs = [];
       document.getElementById('pdfPrintArea').innerHTML = `
         <div style="color:#0f172a;">
@@ -4011,19 +4227,23 @@ function dailyBackup() {
             <h1 style="font-size:20px;font-weight:800;margin:4px 0 0 0;">${escapeHTML(party.name)}</h1>
             ${mr ? `<div style="display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;background:#e0e7ff;color:#3730a3;font-size:11px;font-weight:800;">Period: ${escapeHTML(periodLabel(mr))}</div>` : ''}
           </div>
-          ${mr ? `<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px;font-size:11px;">
+          ${mr ? `<div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:12px;font-size:11px;">
             <div style="padding:8px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;"><div style="font-weight:800;color:#64748b;">OPENING BALANCE</div><div style="font-size:14px;font-weight:800;">${formatINR(openingBal)}</div></div>
             <div style="padding:8px;border-radius:10px;background:#ecfdf5;border:1px solid #a7f3d0;"><div style="font-weight:800;color:#047857;">RECEIVED IN PERIOD</div><div style="font-size:14px;font-weight:800;color:#047857;">+${formatINR(periodIn)}</div></div>
+            <div style="padding:8px;border-radius:10px;background:#fdf2f8;border:1px solid #fbcfe8;"><div style="font-weight:800;color:#be185d;">CHARGES</div><div style="font-size:14px;font-weight:800;color:#be185d;">-${formatINR(periodCharges)}</div></div>
             <div style="padding:8px;border-radius:10px;background:#fff1f2;border:1px solid #fecdd3;"><div style="font-weight:800;color:#be123c;">RETURNED IN PERIOD</div><div style="font-size:14px;font-weight:800;color:#be123c;">-${formatINR(periodOut)}</div></div>
-            <div style="padding:8px;border-radius:10px;background:#0f172a;color:#fff;"><div style="font-weight:800;color:#a5b4fc;">CLOSING BALANCE</div><div style="font-size:14px;font-weight:800;">${formatINR(openingBal + periodIn - periodOut)}</div></div>
+            <div style="padding:8px;border-radius:10px;background:#0f172a;color:#fff;"><div style="font-weight:800;color:#a5b4fc;">CLOSING BALANCE</div><div style="font-size:14px;font-weight:800;">${formatINR(openingBal + periodIn - periodOut - periodCharges)}</div></div>
           </div>` : ''}
-          <div class="stmt-scroll"><table class="stmt-table" style="width:100%;min-width:660px;table-layout:fixed;border-collapse:collapse;border:1px solid #cbd5e1;font-size:12px;"><colgroup><col style="width:13%"><col style="width:41%"><col style="width:18%"><col style="width:18%"><col style="width:10%"></colgroup>
-            <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Date</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Particulars</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;">Amount (₹)</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;">Balance O/S</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Proof</th></tr></thead>
-            <tbody>${mr && mr.from ? `<tr style="background:#f1f5f9;font-weight:800;"><td style="border:1px solid #cbd5e1;padding:8px;" class="num">${formatShortDate(mr.from)}</td><td style="border:1px solid #cbd5e1;padding:8px;">Opening balance (brought forward)</td><td style="border:1px solid #cbd5e1;padding:8px;"></td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;" class="num">${formatINR(openingBal)}</td><td style="border:1px solid #cbd5e1;padding:8px;"></td></tr>` : ''}${sorted.map(e => {
+          <div class="stmt-scroll"><table class="stmt-table" style="width:100%;min-width:660px;table-layout:fixed;border-collapse:collapse;border:1px solid #cbd5e1;font-size:12px;"><colgroup><col style="width:12%"><col style="width:33%"><col style="width:16%"><col style="width:14%"><col style="width:16%"><col style="width:9%"></colgroup>
+            <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Date</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Particulars</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;">Amount (₹)</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;color:#be185d;">Charges</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:right;">Balance O/S</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:center;">Proof</th></tr></thead>
+            <tbody>${mr && mr.from ? `<tr style="background:#f1f5f9;font-weight:800;"><td style="border:1px solid #cbd5e1;padding:8px;" class="num">${formatShortDate(mr.from)}</td><td style="border:1px solid #cbd5e1;padding:8px;">Opening balance (brought forward)</td><td style="border:1px solid #cbd5e1;padding:8px;"></td><td style="border:1px solid #cbd5e1;padding:8px;"></td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;" class="num">${formatINR(openingBal)}</td><td style="border:1px solid #cbd5e1;padding:8px;"></td></tr>` : ''}${sorted.map(e => {
               const amt = Number(e.amount) || 0;
               const isCredit = e.type === 'RECEIVED' || e.type === 'OS_BF';
               running += isCredit ? amt : -amt;
-              return `<tr><td style="border:1px solid #cbd5e1;padding:8px;" class="num">${formatShortDate(e.date)}</td><td style="border:1px solid #cbd5e1;padding:8px;">${escapeHTML(e.narration)}${e.bankDetails ? '<br><span style="font-size:10px;color:#64748b;">' + escapeHTML(e.bankDetails) + '</span>' : ''}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:700;color:${isCredit ? '#047857' : '#be123c'};" class="num">${isCredit ? '+' : '-'}${formatINR(amt)}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:800;" class="num">${formatINR(running)}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${stmtProofCell({ id: e.id, proofImg: e.proofImg, amount: e.amount, date: e.date, utr: e.bankDetails }, e.narration || e.type)}</td></tr>`;
+              const chE = e.type === 'RECEIVED' ? chargeEntryOf(party, e.id) : null;
+              if (chE) running -= Number(chE.amount) || 0;
+              const chCell = chE ? `-${formatINR(chE.amount)}<br><span style="font-size:10px;color:#9d174d;">${chargePctOf(chE)}%</span>` : '<span style="color:#cbd5e1;">—</span>';
+              return `<tr><td style="border:1px solid #cbd5e1;padding:8px;" class="num">${formatShortDate(e.date)}</td><td style="border:1px solid #cbd5e1;padding:8px;">${escapeHTML(e.narration)}${e.bankDetails ? '<br><span style="font-size:10px;color:#64748b;">' + escapeHTML(e.bankDetails) + '</span>' : ''}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:700;color:${isCredit ? '#047857' : '#be123c'};" class="num">${isCredit ? '+' : '-'}${formatINR(amt)}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:700;color:#be185d;" class="num">${chCell}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:right;font-weight:800;" class="num">${formatINR(running)}</td><td style="border:1px solid #cbd5e1;padding:8px;text-align:center;">${stmtProofCell({ id: e.id, proofImg: e.proofImg, amount: e.amount, date: e.date, utr: e.bankDetails }, e.narration || e.type)}</td></tr>`;
             }).join('')}</tbody>
           </table></div>
           ${proofAppendixHtml()}
