@@ -2484,6 +2484,17 @@ function dailyBackup() {
       return { frame, doc, root };
     }
 
+    // true when a rendered image came back completely white
+    function isCanvasBlank(c) {
+      try {
+        const t = document.createElement('canvas'); t.width = 48; t.height = Math.max(8, Math.round(48 * c.height / c.width));
+        const x = t.getContext('2d'); x.drawImage(c, 0, 0, t.width, t.height);
+        const d = x.getImageData(0, 0, t.width, t.height).data;
+        for (let i = 0; i < d.length; i += 4) if (d[i] < 240 || d[i + 1] < 240 || d[i + 2] < 240) return false;
+        return true;
+      } catch (e) { return false; }
+    }
+
     window.downloadPdfDirect = async function () {
       if (pdfBusy) return;
       const area = document.getElementById('pdfPrintArea');
@@ -2553,11 +2564,18 @@ function dailyBackup() {
           }
           slices.push([start, end, tbl ? { y0: tbl.top, y1: tbl.hb } : null]);
           start = end;
+          // stop when nothing but empty margin is left
+          if (!edges.some(([t, b]) => b > start + 4)) break;
+        }
+        // drop any page that would hold no content at all
+        for (let i = slices.length - 1; i >= 0; i--) {
+          const [a, b2] = slices[i];
+          if (!edges.some(([t, b]) => t < b2 - 2 && b > a + 2)) slices.splice(i, 1);
         }
 
         // one render for the whole statement when it is small enough, otherwise a few big chunks
         const scale = 1.5;
-        const MAX_CHUNK_PX = 7000;  // keeps the canvas within phone limits
+        const MAX_CHUNK_PX = 2400;  // small pieces: phones turn over-sized images white
         const chunks = [];
         let cur = null;
         slices.forEach(sl => {
@@ -2575,7 +2593,13 @@ function dailyBackup() {
             x: 0, y: ch.y0 + rootTop, width: PDF_W, height: Math.max(1, ch.y1 - ch.y0),
             windowWidth: PDF_W, windowHeight: Math.max(1200, ch.y1 + rootTop + 50), scrollX: 0, scrollY: 0
           });
+          let src = canvas, srcScale = scale, srcY0 = ch.y0;
+          const chunkBlank = isCanvasBlank(canvas);
           for (const [y0, y1, hdr] of ch.pages) {
+            if (chunkBlank) {
+              src = await window.html2canvas(root, { scale: 1.1, useCORS: true, backgroundColor: '#ffffff', logging: false, imageTimeout: 8000, x: 0, y: y0 + rootTop, width: PDF_W, height: Math.max(1, y1 - y0), windowWidth: PDF_W, windowHeight: Math.max(1200, y1 + rootTop + 50), scrollX: 0, scrollY: 0 });
+              srcScale = 1.1; srcY0 = y0;
+            }
             if (pageNo > 0) pdf.addPage();
             let topPt = 0;
             if (hdr) {
@@ -2589,11 +2613,11 @@ function dailyBackup() {
               topPt = (hdr.y1 - hdr.y0) * ratio;
             }
             const part = document.createElement('canvas');
-            part.width = canvas.width;
-            part.height = Math.max(1, Math.round((y1 - y0) * scale));
+            part.width = src.width;
+            part.height = Math.max(1, Math.round((y1 - y0) * srcScale));
             const ctx = part.getContext('2d');
             ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, part.width, part.height);
-            ctx.drawImage(canvas, 0, Math.round((y0 - ch.y0) * scale), canvas.width, part.height, 0, 0, part.width, part.height);
+            ctx.drawImage(src, 0, Math.round((y0 - srcY0) * srcScale), src.width, part.height, 0, 0, part.width, part.height);
             pdf.addImage(part.toDataURL('image/jpeg', 0.85), 'JPEG', 0, topPt, pageWpt, (y1 - y0) * ratio, undefined, 'FAST');
             pageNo++;
           }
