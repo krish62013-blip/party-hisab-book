@@ -153,6 +153,9 @@
     .charge-pct { font-size: 10.5px; font-weight: 800; opacity: .8; }
     .charge-add { padding: 3px 8px; border-radius: 8px; border: 1px dashed rgba(190,24,93,0.5); background: rgba(236,72,153,0.06); color: #be185d; font-size: 11px; font-weight: 800; cursor: pointer; }
     html.dark-mode .charge-cell, html.dark-mode .charge-add { color: #f9a8d4; }
+    .surplus-tag { display: inline-block; padding: 4px 8px; border-radius: 8px; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.5); color: #b45309; }
+    html.dark-mode .surplus-tag { color: #fcd34d; }
+    .pay-extra-btn { background: linear-gradient(90deg, #d97706, #ea580c) !important; box-shadow: 0 2px 8px rgba(217,119,6,0.3) !important; }
     .recon-row { cursor: pointer; }
     .recon-row.recon-open { background: rgba(168,85,247,0.07) !important; }
     .recon-caret { display: inline-block; width: 12px; color: #9333ea; }
@@ -679,7 +682,7 @@
       <form onsubmit="window.submitAddUpi(event)" class="p-5 space-y-4">
         <input type="hidden" id="editUpiEntryId">
         <div class="p-3 rounded-2xl border-2 border-dashed border-blue-400/60" style="background:linear-gradient(135deg,rgba(59,130,246,0.08),rgba(16,185,129,0.06));">
-          <label class="block text-xs font-extrabold text-blue-600 mb-1">📷 Payment Screenshot — attach first, details fill automatically</label>
+          <label class="block text-xs font-extrabold text-blue-600 mb-1">📷 Upload the payment screenshot — details fill automatically</label>
           <input type="file" id="inpUpiFile" accept="image/*" onchange="window.previewSelectedImage(this, 'upiUploadPreviewWrap', 'upiUploadPreviewImg'); window.readUpiScreenshot(this);"
             class="w-full text-xs theme-text-muted file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-blue-600 file:text-white cursor-pointer">
           <div id="ocrStatus" class="ocr-status"></div>
@@ -689,8 +692,8 @@
         </div>
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
-            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500">Quick-Select Target Payee</div>
-            <button type="button" id="chipShowAllBtn" onclick="window.toggleChipShowAll()" class="text-[11px] font-extrabold text-indigo-600 underline cursor-pointer">Show all payees</button>
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-500">👤 …or select the target payee</div>
+            <button type="button" id="chipShowAllBtn" onclick="window.toggleChipShowAll()" class="text-[11px] font-extrabold text-indigo-600 underline cursor-pointer">+ past payees</button>
           </div>
           <input type="search" id="chipSearch" oninput="window.renderPayeeChips()" placeholder="🔍 Type 2–3 letters of the name…" class="w-full mb-2 px-3 py-2 rounded-xl border text-sm font-semibold">
           <div id="savedPayeeChips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto"></div>
@@ -714,7 +717,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-extrabold theme-text-muted mb-1">Amount (₹) *</label>
-            <input type="number" id="inpUpiAmount" required min="1" step="any" placeholder="20000" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num text-blue-600">
+            <input type="number" id="inpUpiAmount" required min="1" step="any" oninput="window.updateSurplusNote && window.updateSurplusNote()" placeholder="20000" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num text-blue-600">
           </div>
           <div>
             <label class="block text-xs font-extrabold theme-text-muted mb-1">Date *</label>
@@ -763,17 +766,18 @@
           </div>
           <div>
             <label class="block text-xs font-extrabold theme-text-muted mb-1">Target Amount (₹) *</label>
-            <input type="number" id="inpTargetAmount" required min="1" step="any" placeholder="30000" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num text-purple-600">
+            <input type="number" id="inpTargetAmount" oninput="window.updateTargetAdvanceHint()" required min="1" step="any" placeholder="30000" class="w-full px-3.5 py-2 rounded-xl border text-sm font-extrabold num text-purple-600">
           </div>
         </div>
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">Target Party Name *</label>
-          <input type="text" id="inpTargetName" required placeholder="Dinesh Transport" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold">
+          <input type="text" id="inpTargetName" oninput="window.updateTargetAdvanceHint()" required placeholder="Dinesh Transport" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold">
         </div>
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">UPI ID / Phone *</label>
-          <input type="text" id="inpTargetUpi" required placeholder="dinesh.tr@paytm" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold">
+          <input type="text" id="inpTargetUpi" oninput="window.updateTargetAdvanceHint()" required placeholder="dinesh.tr@paytm" class="w-full px-3.5 py-2 rounded-xl border text-sm font-semibold">
         </div>
+        <div id="targetAdvanceHint"></div>
         <div>
           <label class="block text-xs font-extrabold theme-text-muted mb-1">Note</label>
           <input type="text" id="inpTargetNote" placeholder="Freight list #3" class="w-full px-3.5 py-2 rounded-xl border text-sm">
@@ -1632,7 +1636,8 @@ function dailyBackup() {
         let status = 'done';
         if (left > 0.5) status = daysSince(cur.t.date) >= remindDays() ? 'overdue' : (paidAny ? 'partial' : 'new');
         seen.add(name.toLowerCase());
-        chips.push({ name, upiId: r.upiId || '', targetId: cur ? cur.t.id : '', date: cur ? cur.t.date : '', left, status, pending: left > 0.5 });
+        const extra = Math.max(0, slots.reduce((a, sl) => a + sl.paid - sl.target, 0));
+        chips.push({ name, upiId: r.upiId || '', targetId: cur ? cur.t.id : '', date: cur ? cur.t.date : '', left, extra, status, pending: left > 0.5 });
       });
       (party.upiHisab || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach(u => {
         const n = realName(u.payeeName);
@@ -1651,17 +1656,17 @@ function dailyBackup() {
       const q = (document.getElementById('chipSearch')?.value || '').trim().toLowerCase();
       let list = buildPayeeChips(party);
       if (q) list = list.filter(c => (c.name + ' ' + c.upiId).toLowerCase().includes(q));
-      else if (!chipShowAll) list = list.filter(c => c.pending);
+      else if (!chipShowAll) list = list.filter(c => c.status !== 'none');
       window.__quickChips = list;
       const btn = document.getElementById('chipShowAllBtn');
-      if (btn) btn.textContent = chipShowAll ? 'Pending only' : 'Show all payees';
+      if (btn) btn.textContent = chipShowAll ? 'Target payees only' : '+ past payees';
       box.innerHTML = list.length ? list.map((c, i) => {
         const l4 = last4(c.upiId);
         return `<button type="button" onclick="window.pickQuickChip(${i})" class="pchip pchip-${c.status}">
           <span class="pchip-name">${escapeHTML(c.name)}${l4 ? ` <span class="pchip-l4">•${l4}</span>` : ''}</span>
-          ${c.pending ? `<span class="pchip-sub">${escapeHTML(formatShortDate(c.date).replace(/ 20\d\d$/, ''))} • ${formatINR(c.left)} left</span>` : (c.status === 'done' ? '<span class="pchip-sub">fully paid ✓</span>' : '')}
+          ${c.pending ? `<span class="pchip-sub">${escapeHTML(formatShortDate(c.date).replace(/ 20\d\d$/, ''))} • ${formatINR(c.left)} left</span>` : (c.status === 'done' ? `<span class="pchip-sub">${c.extra > 0 ? '+' + formatINR(c.extra) + ' extra' : 'fully paid ✓'}</span>` : '')}
         </button>`;
-      }).join('') : `<span class="text-[11px] theme-text-faint">${q ? 'No payee matches “' + escapeHTML(q) + '”' : 'No pending targets — tap “Show all payees”'}</span>`;
+      }).join('') : `<span class="text-[11px] theme-text-faint">${q ? 'No payee matches “' + escapeHTML(q) + '” — just type the name below, the payment is still saved' : 'No target payees yet — tap “+ past payees”'}</span>`;
     };
 
     // ---- Confirmation card after choosing a payee ----
@@ -1687,9 +1692,27 @@ function dailyBackup() {
           <div class="pc-box"><div class="pc-l">Paid</div><div class="pc-v num text-blue-600">${formatINR(paid)}</div></div>
           <div class="pc-box"><div class="pc-l">Left</div><div class="pc-v num ${left > 0 ? 'text-rose-600' : 'text-emerald-600'}">${formatINR(left)}</div></div>
         </div>
-        ${amounts.length ? `<div class="flex flex-wrap gap-1.5 mt-2">${amounts.map((v, i) => `<button type="button" onclick="document.getElementById('inpUpiAmount').value=${v}" class="qa-btn">${i === 0 ? 'Full ' : ''}${formatINR(v)}</button>`).join('')}</div>` : ''}
+        ${amounts.length ? `<div class="flex flex-wrap gap-1.5 mt-2">${amounts.map((v, i) => `<button type="button" onclick="document.getElementById('inpUpiAmount').value=${v};window.updateSurplusNote()" class="qa-btn">${i === 0 ? 'Full ' : ''}${formatINR(v)}</button>`).join('')}</div>` : ''}
+        <div id="surplusNote" class="mt-2 text-xs font-bold"></div>
       </div>`;
+      box.dataset.left = String(left);
+      box.dataset.editOld = '';
+      const editId = document.getElementById('editUpiEntryId').value;
+      if (editId) { const old = (party.upiHisab || []).find(u => u.id === editId); if (old && r.matchedEntries.some(u => u.id === editId)) box.dataset.editOld = String(Number(old.amount) || 0); }
       box.classList.remove('hidden');
+      window.updateSurplusNote();
+    };
+    // live note: how much of this payment completes the target and how much is extra (surplus) — extra is accepted
+    window.updateSurplusNote = function () {
+      const box = document.getElementById('payeeConfirm');
+      const el = document.getElementById('surplusNote');
+      if (!box || !el || box.classList.contains('hidden')) return;
+      const amt = Number(document.getElementById('inpUpiAmount').value) || 0;
+      const left = (Number(box.dataset.left) || 0) + (Number(box.dataset.editOld) || 0);
+      if (!amt) { el.innerHTML = ''; return; }
+      if (left <= 0.5) { el.innerHTML = `<span class="surplus-tag">⚠️ Target already fully paid — this ${formatINR(amt)} will be saved as <b>extra (surplus)</b></span>`; return; }
+      if (amt > left + 0.5) { el.innerHTML = `<span class="surplus-tag">${formatINR(left)} completes the target + <b>${formatINR(amt - left)} extra (surplus)</b> — accepted ✓</span>`; return; }
+      el.innerHTML = `<span class="text-emerald-600">${formatINR(amt)} against the target • ${formatINR(left - amt)} will still be left</span>`;
     };
     window.clearPayeeChoice = function () {
       ['inpUpiName', 'inpUpiId', 'inpUpiAmount'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -2794,6 +2817,14 @@ function dailyBackup() {
     function chargePctOf(ch) { const m = String((ch && ch.bankDetails) || '').match(/@\s*([0-9.]+)\s*%/); return m ? Number(m[1]) : ''; }
     function isLinkedCharge(party, e) { return e.type === 'CHARGES' && /-CH$/.test(e.id) && (party.mainLedger || []).some(x => x.id === e.id.slice(0, -3) && x.type === 'RECEIVED' && !x.settlementId); }
 
+    let showAllMain = false;
+    const MAIN_INITIAL_COUNT = 6;
+    window.toggleShowAllMain = function () {
+      showAllMain = !showAllMain;
+      renderMainLedger();
+      if (!showAllMain) { const el = document.getElementById('mainLedgerList'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    };
+
     function renderMainLedger() {
       const party = getActiveParty();
       const m = getPartyMetrics(party);
@@ -2803,9 +2834,9 @@ function dailyBackup() {
       document.getElementById('mainEntryCountLabel').textContent = `${m.activeEntries.length} active entr${m.activeEntries.length === 1 ? 'y' : 'ies'}`;
       const sorted = [...m.activeEntries].filter(e => !isLinkedCharge(party, e)).sort((a, b) => a.date.localeCompare(b.date));
       let running = 0;
-      listEl.innerHTML = sorted.length === 0
-        ? `<div class="p-8 text-center text-xs font-bold theme-text-faint">No active entries in Main Ledger.</div>`
-        : sorted.map(e => {
+      let rowsHtml = null;
+      if (sorted.length === 0) listEl.innerHTML = `<div class="p-8 text-center text-xs font-bold theme-text-faint">No active entries in Main Ledger.</div>`;
+      else rowsHtml = sorted.map(e => {
             const amt = Number(e.amount) || 0;
             const isCredit = e.type === 'RECEIVED' || e.type === 'OS_BF';
             running += isCredit ? amt : -amt;
@@ -2824,7 +2855,15 @@ function dailyBackup() {
               <div class="lg:col-span-2 lg:text-right font-extrabold num">${formatINR(running)}</div>
               <div class="lg:col-span-2 flex lg:justify-end items-center gap-1.5 flex-wrap">${canEdit ? `<button type="button" onclick="window.openEditMainEntry('${e.id}')" class="px-2.5 py-1 rounded-lg border theme-border text-indigo-600 text-xs font-extrabold cursor-pointer" title="Edit entry">✏️ Edit</button>` : ''}${isRealPhoto(e.proofImg) ? proofThumbsHtml([e], 'openMainProof', '') : ''}<button type="button" onclick="window.pickMainProof('${e.id}')" class="px-2.5 py-1 rounded-lg ${isRealPhoto(e.proofImg) ? 'border theme-border theme-text-muted' : 'bg-emerald-600 text-white'} text-xs font-extrabold cursor-pointer">${isRealPhoto(e.proofImg) ? 'Change' : '📎 Add proof'}</button></div>
             </div>`;
-          }).join('');
+          });
+      // show only the latest entries; the running O/S is still worked out from the very first entry
+      if (Array.isArray(rowsHtml)) {
+        const total = rowsHtml.length;
+        const shown = (showAllMain || total <= MAIN_INITIAL_COUNT) ? rowsHtml : rowsHtml.slice(-MAIN_INITIAL_COUNT);
+        const hiddenNote = total > shown.length ? `<div class="px-4 py-2 text-[11px] font-extrabold theme-text-faint text-center" style="background:rgba(99,102,241,0.05);">⋯ ${total - shown.length} older entr${total - shown.length === 1 ? 'y' : 'ies'} hidden — balance below includes them</div>` : '';
+        const moreBtn = total > MAIN_INITIAL_COUNT ? `<div class="p-3 flex justify-center"><button type="button" onclick="window.toggleShowAllMain()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-xs font-extrabold cursor-pointer shadow">${showAllMain ? '▲ Show latest ' + MAIN_INITIAL_COUNT + ' only' : '▼ View all ' + total + ' entries'}</button></div>` : '';
+        listEl.innerHTML = hiddenNote + shown.join('') + moreBtn;
+      }
     }
 
     function renderSettledHistory() {
@@ -3092,7 +3131,7 @@ function dailyBackup() {
               <div class="lg:col-span-2 lg:text-right font-extrabold text-blue-600 num">${formatINR(r.paid)}</div>
               <div class="lg:col-span-2 lg:text-right text-xs font-extrabold num">${r.diff < 0 ? '<span class="chip chip-rose">' + formatINR(Math.abs(r.diff)) + ' Pending</span>' + (() => { const age = Math.max(...r.slots.filter(sl => sl.paid < sl.target).map(sl => daysSince(sl.t.date)), 0); return age >= remindDays() ? ' <span class="chip chip-rose" style="background:#e11d48;color:#fff;border-color:#e11d48;">⏰ ' + age + ' days</span>' : ''; })() : (r.diff > 0 ? '<span class="chip chip-amber">+' + formatINR(r.diff) + ' Extra</span>' : '<span class="chip chip-emerald">✓ Fully Paid</span>')}</div>
               <div class="lg:col-span-1 lg:text-center">${proofBtn}</div>
-              <div class="lg:col-span-2 flex justify-end items-center gap-1.5">${allLeft > 0.5 ? `<button type="button" onclick="window.payNowForTarget('${r.id}')" class="pay-now-btn" title="Add a payment for this payee">💸 Pay now</button>` : ''}<button type="button" onclick="window.openTargetRowMenu(event, '${r.id}')" title="More options" aria-label="More options" class="row-menu-btn">⋮</button></div>
+              <div class="lg:col-span-2 flex justify-end items-center gap-1.5">${allLeft > 0.5 ? `<button type="button" onclick="window.payNowForTarget('${r.id}')" class="pay-now-btn" title="Add a payment for this payee">💸 Pay now</button>` : `<button type="button" onclick="window.payNowForTarget('${r.id}')" class="pay-now-btn pay-extra-btn" title="Record an extra payment for this payee">＋ Extra</button>`}<button type="button" onclick="window.openTargetRowMenu(event, '${r.id}')" title="More options" aria-label="More options" class="row-menu-btn">⋮</button></div>
             </div>
             <div class="px-4 pb-3">
               <div class="recon-bar"><div class="${barCls}" style="width:${pct}%"></div></div>
@@ -3398,7 +3437,12 @@ function dailyBackup() {
           status: 'OPEN', batchId: null,
           proofImg: finalProofImg || makeReceiptSVG('UPI', `${payeeName} (${payeeUpi})`, formatINR(amount), formatShortDate(date), utr, appMode)
         });
-        showToast('UPI payment saved');
+        let extraMsg = '';
+        if (allocatedTargetId) {
+          const rr = computeTargetReconciliation(party).find(x => (x.allTranches || x.tranches).some(t => t.id === allocatedTargetId));
+          if (rr) { const ex = rr.allSlots.reduce((a, sl) => a + sl.paid - sl.target, 0); if (ex > 0.5) extraMsg = ` • ${formatINR(ex)} extra over target`; }
+        }
+        showToast('UPI payment saved' + extraMsg);
       }
       saveState();
       window.closeModal('addUpiModal');
@@ -3415,6 +3459,7 @@ function dailyBackup() {
       document.getElementById('inpTargetUpi').value = '';
       document.getElementById('inpTargetAmount').value = '';
       document.getElementById('inpTargetNote').value = '';
+      const hint = document.getElementById('targetAdvanceHint'); if (hint) hint.innerHTML = '';
       window.openModal('targetModal');
     };
 
@@ -3432,6 +3477,45 @@ function dailyBackup() {
       window.openModal('targetModal');
     };
 
+    // ---- surplus / advance of a payee, adjusted against their next target ----
+    function payeeKeyParts(name, upi) {
+      const n = String(realName(name) || name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const u = String(upi || '').trim().toLowerCase();
+      const digits = u.replace(/[^0-9]/g, '');
+      return { n, u, d: digits.length >= 10 ? digits.slice(-10) : '' };
+    }
+    function samePayee(a, b) {
+      if (a.d && b.d && a.d === b.d) return true;
+      if (a.u && b.u && a.u.includes('@') && a.u === b.u) return true;
+      return !!a.n && a.n === b.n;
+    }
+    // open payments of this payee that are not linked to any live target (e.g. surplus carried forward)
+    function orphanPaymentsOf(party, name, upi) {
+      const live = new Set((party.upiTargets || []).map(t => t.id));
+      const k = payeeKeyParts(name, upi);
+      return (party.upiHisab || []).filter(u => u.status === 'OPEN' && (!u.allocatedTargetId || !live.has(u.allocatedTargetId)) && samePayee(k, payeeKeyParts(u.payeeName, u.payeeUpi)));
+    }
+    function payeeAdvance(party, name, upi) {
+      const k = payeeKeyParts(name, upi);
+      const grp = computeTargetReconciliation(party).find(r => samePayee(k, payeeKeyParts(r.name, r.upiId)));
+      const extra = grp ? Math.max(0, grp.allSlots.reduce((a, sl) => a + sl.paid - sl.target, 0)) : 0;
+      const orphan = orphanPaymentsOf(party, name, upi).reduce((a, u) => a + (Number(u.amount) || 0), 0);
+      return { grp, extra, orphan, total: extra + orphan };
+    }
+    window.updateTargetAdvanceHint = function () {
+      const el = document.getElementById('targetAdvanceHint');
+      if (!el) return;
+      if (document.getElementById('editTargetId').value) { el.innerHTML = ''; return; }
+      const name = document.getElementById('inpTargetName').value.trim();
+      const upi = document.getElementById('inpTargetUpi').value.trim();
+      if (name.length < 3 && upi.length < 6) { el.innerHTML = ''; return; }
+      const adv = payeeAdvance(getActiveParty(), name, upi);
+      const amt = Number(document.getElementById('inpTargetAmount').value) || 0;
+      el.innerHTML = adv.total > 0.5
+        ? `<div class="surplus-tag">💰 ${formatINR(adv.total)} surplus already paid to this payee will be adjusted against this target${amt ? ` — ${amt > adv.total ? formatINR(amt - adv.total) + ' will be left to pay' : 'fully covered ✓' + (adv.total > amt ? ' (' + formatINR(adv.total - amt) + ' still extra)' : '')}` : ''}</div>`
+        : (adv.grp ? `<div class="text-[11px] font-bold text-indigo-600">Same payee as existing target "${escapeHTML(realName(adv.grp.name) || adv.grp.name)}" — will be added as a new target date</div>` : '');
+    };
+
     window.submitTargetForm = function (e) {
       e.preventDefault();
       const party = getActiveParty();
@@ -3446,8 +3530,14 @@ function dailyBackup() {
         if (idx !== -1) party.upiTargets[idx] = { ...party.upiTargets[idx], date, name, upiId, targetAmount, note };
         showToast('Target payee updated');
       } else {
-        party.upiTargets.push({ id: 'TGT-' + Date.now(), date, name, upiId, targetAmount, note });
-        showToast('Target payee added');
+        const adv = payeeAdvance(party, name, upiId);
+        // use the existing payee's exact name/UPI so all their targets stay together (and surplus flows into the new one)
+        const useName = adv.grp ? adv.grp.name : name;
+        const useUpi = adv.grp ? adv.grp.upiId : upiId;
+        const newId = 'TGT-' + Date.now();
+        party.upiTargets.push({ id: newId, date, name: useName, upiId: useUpi, targetAmount, note });
+        orphanPaymentsOf(party, useName, useUpi).forEach(u => { u.allocatedTargetId = newId; });
+        showToast(adv.total > 0.5 ? `Target added • ${formatINR(Math.min(adv.total, targetAmount))} surplus adjusted against it` : 'Target payee added');
       }
       saveState();
       window.closeModal('targetModal');
@@ -3478,7 +3568,16 @@ function dailyBackup() {
       if (tgtFilter !== 'ALL') groups = groups.filter(r => (r.allTranches || r.tranches).some(t => t.id === tgtFilter));
       // amount of each payment that falls against this period's target dates (oldest target first)
       const parts = new Map();
-      groups.forEach(r => r.slots.forEach(sl => sl.items.forEach(it => parts.set(it.u.id, (parts.get(it.u.id) || 0) + it.part))));
+      let surplusKept = 0;
+      groups.forEach(r => r.slots.forEach(sl => {
+        let room = sl.target;
+        sl.items.forEach(it => {
+          const take = Math.max(0, Math.min(it.part, room));
+          room -= take;
+          surplusKept += it.part - take;
+          if (take > 0) parts.set(it.u.id, (parts.get(it.u.id) || 0) + take);
+        });
+      }));
       // unassigned / direct payments are taken by their payment date
       const anyGroup = new Set();
       computeTargetReconciliation(party).forEach(r => r.allSlots.forEach(sl => sl.items.forEach(it => anyGroup.add(it.u.id))));
@@ -3487,7 +3586,7 @@ function dailyBackup() {
       });
       const selected = (party.upiHisab || []).filter(u => u.status === 'OPEN' && (parts.get(u.id) || 0) > 0.0001);
       const total = selected.reduce((a, u) => a + parts.get(u.id), 0);
-      return { fromD, toD, tgtFilter, groups, selected, parts, total };
+      return { fromD, toD, tgtFilter, groups, selected, parts, total, surplusKept };
     }
 
     window.previewFinalizeBatch = function () {
@@ -3503,6 +3602,7 @@ function dailyBackup() {
       if (tInfo) tInfo.innerHTML = sel.groups.length
         ? `<strong>${sel.groups.length} target payee${sel.groups.length > 1 ? 's' : ''}</strong> in this period${pend.length ? ` • <span class="text-rose-600">${pend.length} still pending (${formatINR(pend.reduce((s, r) => s + Math.abs(r.diff), 0))})</span>` : ' • all fully paid ✓'}`
         : 'No target payees in this period';
+      if (tInfo && sel.surplusKept > 0.5) tInfo.innerHTML += `<div class="mt-1 text-amber-600">💰 ${formatINR(sel.surplusKept)} surplus (extra paid) stays open as advance — it will be adjusted against the next target of the same payee</div>`;
       document.getElementById('finAmountText').textContent = formatINR(total);
       document.getElementById('finNarration').value = `Payment hisab from ${formatShortDate(fromD)} to ${formatShortDate(toD)} (${selected.length} UPI payouts)`;
     };
@@ -3529,7 +3629,7 @@ function dailyBackup() {
         const part = sel.parts.get(u.id);
         const amt = Number(u.amount) || 0;
         if (part < amt - 0.0001) {
-          party.upiHisab.push({ ...u, id: u.id + '-R' + Date.now().toString(36), amount: Math.round((amt - part) * 100) / 100, status: 'OPEN', batchId: null, note: ((u.note ? u.note + ' • ' : '') + `Balance of split payment (${formatINR(amt)}, UTR ${u.utr || '—'})`) });
+          party.upiHisab.push({ ...u, id: u.id + '-R' + Date.now().toString(36), amount: Math.round((amt - part) * 100) / 100, status: 'OPEN', batchId: null, note: ((u.note ? u.note + ' • ' : '') + `Carried forward from ${formatINR(amt)} payment (UTR ${u.utr || '—'}) — adjusts against the next target`) });
           u.amount = Math.round(part * 100) / 100;
           u.note = (u.note ? u.note + ' • ' : '') + `Part of ${formatINR(amt)} payment`;
         }
