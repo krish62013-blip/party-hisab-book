@@ -1148,7 +1148,7 @@ const SPREADSHEET_ID = '14jp0hrU_fz-ROi9EER4E1nAYdnd2EBegSHEaR3JgSes';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const action = p.action || 'PING';
-  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 5 };
+  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 6 };
   try {
     if (action === 'LOAD_ALL' || action === 'pull') result = loadAllData();
   } catch (err) {
@@ -1403,16 +1403,35 @@ function loadAllData() {
 }
 
 function saveProofToDrive(partyName, fileName, base64Data) {
-  const rootFolders = DriveApp.getFoldersByName(FOLDER_NAME);
-  const root = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(FOLDER_NAME);
-  const safeParty = (partyName || 'General').replace(/[^a-zA-Z0-9 _-]/g, '_');
-  const subFolders = root.getFoldersByName(safeParty);
-  const folder = subFolders.hasNext() ? subFolders.next() : root.createFolder(safeParty);
+  const folder = proofFolderFor(partyName);
   const cleanB64 = base64Data.indexOf(',') > -1 ? base64Data.split(',')[1] : base64Data;
   const blob = Utilities.newBlob(Utilities.base64Decode(cleanB64), 'image/jpeg', fileName || ('proof_' + Date.now() + '.jpg'));
   const file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://lh3.googleusercontent.com/d/' + file.getId();
+}
+
+// Remembers the Drive folders so each upload does not have to search Drive again (much faster)
+function proofFolderFor(partyName) {
+  const props = PropertiesService.getScriptProperties();
+  const safeParty = (partyName || 'General').replace(/[^a-zA-Z0-9 _-]/g, '_');
+  const key = 'folder_' + safeParty;
+  const cachedId = props.getProperty(key);
+  if (cachedId) {
+    try { const f = DriveApp.getFolderById(cachedId); if (!f.isTrashed()) return f; } catch (e) {}
+  }
+  let root = null;
+  const rootId = props.getProperty('folder__root');
+  if (rootId) { try { root = DriveApp.getFolderById(rootId); if (root.isTrashed()) root = null; } catch (e) { root = null; } }
+  if (!root) {
+    const rootFolders = DriveApp.getFoldersByName(FOLDER_NAME);
+    root = rootFolders.hasNext() ? rootFolders.next() : DriveApp.createFolder(FOLDER_NAME);
+    props.setProperty('folder__root', root.getId());
+  }
+  const subFolders = root.getFoldersByName(safeParty);
+  const folder = subFolders.hasNext() ? subFolders.next() : root.createFolder(safeParty);
+  props.setProperty(key, folder.getId());
+  return folder;
 }
 
 // ---------- DAILY BACKUP ----------
@@ -2060,6 +2079,7 @@ function dailyBackup() {
           safeStorage.setItem(SYNC_BASE_KEY, JSON.stringify(canonState(remote)));
         }
         window.__pulledOk = true;
+        setTimeout(() => { uploadPendingProofs().catch(() => {}); }, 4000);
         const nowStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
         safeStorage.setItem(GAS_LAST_SYNC_KEY, nowStr);
         updateCloudSyncBadge('CONNECTED');
@@ -2157,24 +2177,58 @@ function dailyBackup() {
       }).catch(() => {});
     }
 
+    // a lighter copy for Drive (about 60–120 KB) so the upload is quick even on mobile data
+    function shrinkDataUrl(dataUrl, maxW, q) {
+      return new Promise(resolve => {
+        try {
+          const img = new Image();
+          img.onload = () => {
+            const scale = Math.min(1, maxW / img.width);
+            const c = document.createElement('canvas');
+            c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+            const out = c.toDataURL('image/jpeg', q);
+            resolve(out.length < dataUrl.length ? out : dataUrl);
+          };
+          img.onerror = () => resolve(dataUrl);
+          img.src = dataUrl;
+        } catch (e) { resolve(dataUrl); }
+      });
+    }
     async function uploadProofToDriveIfConnected(partyName, fileName, compressedDataUrl) {
       const url = getGasWebAppUrl();
       if (!url || !compressedDataUrl || !compressedDataUrl.startsWith('data:')) return null;
+      if (navigator.onLine === false) return null;
       try {
-        updateCloudSyncBadge('SYNCING', 'Uploading proof to Drive...');
+        const light = await shrinkDataUrl(compressedDataUrl, 900, 0.62);
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'UPLOAD_PROOF', partyName, fileName, base64Data: compressedDataUrl })
+          body: JSON.stringify({ action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light })
         });
         const json = JSON.parse(await resp.text());
-        updateCloudSyncBadge('CONNECTED');
         if (json && json.ok && json.url) return json.url;
-      } catch (e) {
-        try { await formPostRequest(url, { action: 'UPLOAD_PROOF', partyName, fileName, base64Data: compressedDataUrl }); } catch (err2) {}
-        updateCloudSyncBadge('CONNECTED');
-      }
-      return null;
+      } catch (e) {}
+      return null;   // stays on the phone and is retried automatically on the next sync
+    }
+    // upload any screenshots still waiting (offline earlier, or a failed upload) — a few at a time, quietly
+    let pendingUploadsBusy = false;
+    async function uploadPendingProofs() {
+      if (pendingUploadsBusy || !getGasWebAppUrl() || navigator.onLine === false) return;
+      pendingUploadsBusy = true;
+      try {
+        const jobs = [];
+        state.parties.forEach(p => ['upiHisab', 'mainLedger'].forEach(list => (p[list] || []).forEach(x => {
+          if (x && x.proofImg && /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg))) jobs.push({ p, list, x });
+        })));
+        for (const j of jobs.slice(0, 6)) {
+          const data = j.x.proofImg;
+          const link = await uploadProofToDriveIfConnected(j.p.name, `${j.list === 'upiHisab' ? 'UPI' : 'MAIN'}_${j.x.payeeName || j.x.type || ''}_${j.x.date}.jpg`, data);
+          if (link && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
+          if (!link) break;
+        }
+      } finally { pendingUploadsBusy = false; }
     }
 
     // ==================== FORMATTING & UI HELPERS ====================
@@ -3064,19 +3118,30 @@ function dailyBackup() {
     // All target dates of an included payee are kept, so a payee given targets on 2 dates shows both.
     // range = TARGET-DATE period: only target dates inside the period are counted, and every payment that
     // (oldest-target-first) falls against those dates is counted too — even if it was paid after the period ends.
+    // same mobile number = same payee, whatever name was typed
+    function phoneKey(upi) { const d = String(upi || '').replace(/[^0-9]/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
+    function targetGroupKey(t) {
+      const ph = phoneKey(t.upiId);
+      if (ph) return 'd:' + ph;
+      const u = String(t.upiId || '').trim().toLowerCase();
+      if (u.includes('@')) return 'v:' + u;
+      return 'n:' + String(t.name || '').trim().toLowerCase() + '__' + u;
+    }
     function computeTargetReconciliation(party, range) {
       const openEntries = (party.upiHisab || []).filter(u => u.status === 'OPEN');
       const targets = (party.upiTargets || []).filter(t => t.status !== 'FINALIZED' && !t.batchId);
       const groupMap = new Map();
       targets.forEach(t => {
-        const key = `${String(t.name || '').trim().toLowerCase()}__${String(t.upiId || '').trim().toLowerCase()}`;
+        const key = targetGroupKey(t);
         if (!groupMap.has(key)) groupMap.set(key, []);
         groupMap.get(key).push(t);
       });
       const out = [];
       groupMap.forEach(tranches => {
         const sorted = [...tranches].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-        const primary = sorted[0];
+        // the newest target carries the corrected name
+        const newest = [...tranches].sort((a, b) => String(b.id).localeCompare(String(a.id)))[0];
+        const primary = { ...sorted[0], name: newest.name, upiId: newest.upiId || sorted[0].upiId };
         const ids = new Set(sorted.map(x => x.id));
         const combinedTarget = sorted.reduce((s, x) => s + (Number(x.targetAmount) || 0), 0);
         const matchedAll = openEntries.filter(u => ids.has(u.allocatedTargetId));
@@ -3263,6 +3328,7 @@ function dailyBackup() {
       window.showPayeeConfirm('');
       const lastApp = safeStorage.getItem('hisab_last_app');
       if (lastApp) document.getElementById('inpUpiApp').value = lastApp;
+      try { getOcrWorker().catch(() => {}); } catch (e) {}
       populateTargetDropdownInUpiModal('');
       window.openModal('addUpiModal');
     };
@@ -3315,16 +3381,32 @@ function dailyBackup() {
       const text = String(raw || '').replace(/\r/g, '');
       const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
       const out = {};
-      // amount: number next to ₹ / Rs / INR (OCR often reads ₹ as %, F, Z or 2)
-      const amtRe = /(?:₹|rs\.?|inr|[%~£€¥]|\bF|\bZ)\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\.[0-9]{1,2})?|[0-9]{2,7}(?:\.[0-9]{1,2})?)\b/i;
-      for (const l of lines) {
-        if (/balance|cashback|reward|offer|fee|charges/i.test(l)) continue;
-        const m = l.match(amtRe);
-        if (m) { const v = Number(m[1].replace(/,/g, '')); if (v > 0 && v < 1e8) { out.amount = v; break; } }
-      }
-      if (!out.amount) {
-        const m = text.match(/\b([0-9]{1,3}(?:,[0-9]{2,3})+)(?:\.[0-9]{1,2})?\b/);
-        if (m) out.amount = Number(m[1].replace(/,/g, ''));
+      // amount: OCR often reads ₹ as %, =, $, ~, F, Z — or even as an extra 7/2 in front of the number
+      const moneyRe = /(₹|rs\.?|inr|[%~£€¥=$?]|\bF|\bZ)?\s*([0-9]{1,3}(?:,[0-9]{2,3})+(?:\.[0-9]{1,2})?|[0-9]{2,7}(?:\.[0-9]{1,2})?)\b/gi;
+      const cands = [];
+      lines.forEach(l => {
+        if (/balance|cashback|reward|offer|fee|charges|order id|transaction id|utr|ref/i.test(l)) return;
+        let mm;
+        moneyRe.lastIndex = 0;
+        while ((mm = moneyRe.exec(l))) {
+          const sym = !!mm[1], raw = mm[2];
+          if (!sym && raw.indexOf(',') < 0) continue;            // plain numbers (phone, ids) are not amounts
+          const v = Number(raw.replace(/,/g, ''));
+          if (v > 0 && v < 1e8) cands.push({ v, raw, sym });
+        }
+      });
+      if (cands.length) {
+        const count = v => cands.filter(c => c.v === v).length;
+        // "₹" read as a leading 7 or 2: use the shorter number if it also appears elsewhere
+        cands.forEach(c => {
+          if (/^[27]/.test(c.raw)) {
+            const rest = c.raw.slice(1).replace(/^,/, '');
+            const rv = Number(rest.replace(/,/g, ''));
+            if (rv > 0 && (count(rv) > 0 || (/^[0-9]{3},[0-9]{3}$/.test(c.raw) && !c.sym))) c.v = rv;
+          }
+        });
+        const best = [...cands].sort((x, y) => (count(y.v) - count(x.v)) || ((y.sym ? 1 : 0) - (x.sym ? 1 : 0)))[0];
+        out.amount = best.v;
       }
       // UTR / UPI reference: 12 digits
       const utrRe = /(?:utr|upi\s*(?:transaction|txn|ref(?:erence)?)\s*(?:id|no\.?|number)?|ref(?:erence)?\s*(?:no\.?|number|id)|rrn)\s*[:\-#.]?\s*([0-9][0-9 ]{10,14}[0-9])/i;
@@ -3352,7 +3434,7 @@ function dailyBackup() {
       }
       if (!out.upiId) { const mob = text.match(/(?:\+91[\s-]?)?\b([6-9][0-9]{9})\b/); if (mob) out.upiId = mob[1]; }
       // date
-      let dm = text.match(/\b([0-3]?[0-9])\s*(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*[,]?\s+(20[0-9]{2})\b/i);
+      let dm = text.match(/\b([0-3]?[0-9])\s*(?:st|nd|rd|th)?[\s\-]+(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*[,]?[\s\-]+(20[0-9]{2})\b/i);
       if (dm) out.date = ymd(dm[3], MONTHS[dm[2].toLowerCase()], Number(dm[1]));
       if (!out.date) { dm = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\s+([0-3]?[0-9]),?\s+(20[0-9]{2})\b/i); if (dm) out.date = ymd(dm[3], MONTHS[dm[1].toLowerCase()], Number(dm[2])); }
       if (!out.date) { dm = text.match(/\b([0-3]?[0-9])[\/\-.]([01]?[0-9])[\/\-.](20[0-9]{2}|[0-9]{2})\b/); if (dm) out.date = ymd(dm[3], Number(dm[2]), Number(dm[1])); }
@@ -3365,6 +3447,40 @@ function dailyBackup() {
     }
     window.__parsePaymentText = parsePaymentText;
 
+    function prepareForOcr(file) {
+      return new Promise(resolve => {
+        try {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const scale = img.width < 900 ? 1100 / img.width : 1;
+              const c = document.createElement('canvas');
+              c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+              const ctx = c.getContext('2d');
+              ctx.drawImage(img, 0, 0, c.width, c.height);
+              const d = ctx.getImageData(0, 0, c.width, c.height);
+              const px = d.data;
+              let sum = 0;
+              for (let i = 0; i < px.length; i += 4) sum += 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              const dark = sum / (px.length / 4) < 110;
+              if (!dark && scale === 1) { URL.revokeObjectURL(url); resolve(null); return; }   // normal screenshot: use as it is
+              for (let i = 0; i < px.length; i += 4) {
+                let g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+                if (dark) g = 255 - g;
+                px[i] = px[i + 1] = px[i + 2] = g;
+              }
+              ctx.putImageData(d, 0, 0);
+              URL.revokeObjectURL(url);
+              resolve(c);
+            } catch (e) { resolve(null); }
+          };
+          img.onerror = () => resolve(null);
+          img.src = url;
+        } catch (e) { resolve(null); }
+      });
+    }
+
     window.readUpiScreenshot = async function (input) {
       const file = input && input.files && input.files[0];
       const st = document.getElementById('ocrStatus');
@@ -3373,8 +3489,15 @@ function dailyBackup() {
       st.textContent = '🔍 Reading screenshot… (first time takes a little longer)';
       try {
         const worker = await getOcrWorker();
-        const { data } = await worker.recognize(file);
-        const r = parsePaymentText(data && data.text);
+        // light clean-up: dark-mode screenshots are flipped to dark-on-white, small ones enlarged
+        const cleaned = await prepareForOcr(file);
+        let { data } = await worker.recognize(cleaned || file);
+        let r = parsePaymentText(data && data.text);
+        if (cleaned && (!r.amount || !r.utr || !r.name)) {
+          // second look at the untouched screenshot; fill whatever the first pass missed
+          const second = parsePaymentText(((await worker.recognize(file)).data || {}).text);
+          Object.keys(second).forEach(k => { if (!r[k]) r[k] = second[k]; });
+        }
         const filled = [];
         const set = (id, v, label, force) => { const el = document.getElementById(id); if (el && v && (force || !el.value)) { el.value = v; filled.push(label); } };
         set('inpUpiAmount', r.amount ? String(r.amount) : '', 'amount', true);
@@ -3497,7 +3620,8 @@ function dailyBackup() {
     }
     function payeeAdvance(party, name, upi) {
       const k = payeeKeyParts(name, upi);
-      const grp = computeTargetReconciliation(party).find(r => samePayee(k, payeeKeyParts(r.name, r.upiId)));
+      const recs = computeTargetReconciliation(party);
+      const grp = (k.d && recs.find(r => phoneKey(r.upiId) === k.d)) || recs.find(r => samePayee(k, payeeKeyParts(r.name, r.upiId)));
       const extra = grp ? Math.max(0, grp.allSlots.reduce((a, sl) => a + sl.paid - sl.target, 0)) : 0;
       const orphan = orphanPaymentsOf(party, name, upi).reduce((a, u) => a + (Number(u.amount) || 0), 0);
       return { grp, extra, orphan, total: extra + orphan };
@@ -3513,7 +3637,7 @@ function dailyBackup() {
       const amt = Number(document.getElementById('inpTargetAmount').value) || 0;
       el.innerHTML = adv.total > 0.5
         ? `<div class="surplus-tag">💰 ${formatINR(adv.total)} surplus already paid to this payee will be adjusted against this target${amt ? ` — ${amt > adv.total ? formatINR(amt - adv.total) + ' will be left to pay' : 'fully covered ✓' + (adv.total > amt ? ' (' + formatINR(adv.total - amt) + ' still extra)' : '')}` : ''}</div>`
-        : (adv.grp ? `<div class="text-[11px] font-bold text-indigo-600">Same payee as existing target "${escapeHTML(realName(adv.grp.name) || adv.grp.name)}" — will be added as a new target date</div>` : '');
+        : (adv.grp ? `<div class="text-[11px] font-bold text-indigo-600">${phoneKey(upi) && phoneKey(adv.grp.upiId) === phoneKey(upi) && (realName(adv.grp.name) || adv.grp.name).toLowerCase() !== name.toLowerCase() && name ? `Same number as "${escapeHTML(realName(adv.grp.name) || adv.grp.name)}" — will be merged and the name corrected to "${escapeHTML(name)}"` : `Same payee as existing target "${escapeHTML(realName(adv.grp.name) || adv.grp.name)}" — will be added as a new target date`}</div>` : '');
     };
 
     window.submitTargetForm = function (e) {
@@ -3531,13 +3655,22 @@ function dailyBackup() {
         showToast('Target payee updated');
       } else {
         const adv = payeeAdvance(party, name, upiId);
-        // use the existing payee's exact name/UPI so all their targets stay together (and surplus flows into the new one)
-        const useName = adv.grp ? adv.grp.name : name;
-        const useUpi = adv.grp ? adv.grp.upiId : upiId;
+        const ph = phoneKey(upiId);
+        let useName = name, useUpi = (ph && !upiId.includes('@')) ? ph : upiId, mergeMsg = '';
+        if (ph) {
+          // same mobile number already used: merge and correct every target of that number to this name
+          const same = (party.upiTargets || []).filter(t => phoneKey(t.upiId) === ph);
+          const renamed = same.filter(t => String(t.name || '').trim().toLowerCase() !== name.toLowerCase());
+          same.forEach(t => { t.name = name; t.upiId = useUpi; });
+          if (same.length) mergeMsg = renamed.length ? ` • merged with same number (${renamed.length} renamed to ${name})` : ' • merged with same number';
+        } else if (adv.grp) {
+          // no number: keep the existing payee's exact name/UPI so their targets stay together
+          useName = adv.grp.name; useUpi = adv.grp.upiId;
+        }
         const newId = 'TGT-' + Date.now();
         party.upiTargets.push({ id: newId, date, name: useName, upiId: useUpi, targetAmount, note });
         orphanPaymentsOf(party, useName, useUpi).forEach(u => { u.allocatedTargetId = newId; });
-        showToast(adv.total > 0.5 ? `Target added • ${formatINR(Math.min(adv.total, targetAmount))} surplus adjusted against it` : 'Target payee added');
+        showToast((adv.total > 0.5 ? `Target added • ${formatINR(Math.min(adv.total, targetAmount))} surplus adjusted` : 'Target payee added') + mergeMsg);
       }
       saveState();
       window.closeModal('targetModal');
