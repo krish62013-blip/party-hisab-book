@@ -1178,7 +1178,7 @@ const SPREADSHEET_ID = '14jp0hrU_fz-ROi9EER4E1nAYdnd2EBegSHEaR3JgSes';
 function doGet(e) {
   const p = (e && e.parameter) || {};
   const action = p.action || 'PING';
-  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 6 };
+  let result = { ok: true, message: 'Party Hisab Book Backend Active', version: 7 };
   try {
     if (action === 'LOAD_ALL' || action === 'pull') result = loadAllData();
   } catch (err) {
@@ -1197,7 +1197,10 @@ function doPost(e) {
       syncAllToSheets(payload.data);
       result = { ok: true, syncedAt: new Date().toISOString() };
     } else if (payload.action === 'UPLOAD_PROOF') {
-      result = { ok: true, url: saveProofToDrive(payload.partyName, payload.fileName, payload.base64Data) };
+      const link = saveProofToDrive(payload.partyName, payload.fileName, payload.base64Data);
+      // write the link straight into the entry's row, so it reaches every device on the next sync
+      if (payload.entryId) setProofInSheet(payload.listName, payload.entryId, link);
+      result = { ok: true, url: link };
     }
   } catch (err) {
     result = { ok: false, error: String(err) };
@@ -1249,21 +1252,54 @@ function cleanProof(v) {
   return (v && String(v).indexOf('http') === 0) ? String(v) : '';
 }
 
+// Puts a Drive link into the Proof_URL cell of one entry (UPI_Payouts or Main_Ledger)
+function setProofInSheet(listName, entryId, link) {
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) {}
+  try {
+    const name = listName === 'mainLedger' ? 'Main_Ledger' : 'UPI_Payouts';
+    const sh = getBook().getSheetByName(name);
+    if (!sh || sh.getLastRow() < 2) return;
+    const col = SCHEMA[name].length;
+    const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+    for (let i = 0; i < ids.length; i++) {
+      if (String(ids[i][0]) === String(entryId)) { sh.getRange(i + 2, col).setValue(link); return; }
+    }
+  } finally { try { lock.releaseLock(); } catch (e) {} }
+}
+
+// Proof links already in the Sheet, by entry id (kept when a device sends an entry without its link)
+function existingProofs(ss, name) {
+  const map = {};
+  const sh = ss.getSheetByName(name);
+  if (!sh || sh.getLastRow() < 2) return map;
+  const col = SCHEMA[name].length;
+  if (sh.getLastColumn() < col) return map;
+  const vals = sh.getRange(2, 1, sh.getLastRow() - 1, col).getValues();
+  vals.forEach(function (r) { const v = String(r[col - 1] || ''); if (v.indexOf('http') === 0) map[String(r[0])] = v; });
+  return map;
+}
+
 function syncAllToSheets(data) {
   const parties = (data && data.parties) || [];
   if (!parties.length) throw new Error('Refusing to overwrite the Sheet with zero parties');
   const ss = getBook();
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(20000); } catch (e) {}
+  try {
+  const keepMain = existingProofs(ss, 'Main_Ledger');
+  const keepUpi = existingProofs(ss, 'UPI_Payouts');
   const out = { Parties: [], Main_Ledger: [], UPI_Targets: [], UPI_Payouts: [], Finalized_Batches: [], Settlements: [] };
   parties.forEach(function (p) {
     out.Parties.push([p.id, p.code, p.name, p.contact, p.city, p.phone]);
     (p.mainLedger || []).forEach(function (m) {
-      out.Main_Ledger.push([m.id, p.id, p.name, m.date, m.type, m.amount, m.bankDetails, m.narration, m.batchId, m.settlementId, cleanProof(m.proofImg)]);
+      out.Main_Ledger.push([m.id, p.id, p.name, m.date, m.type, m.amount, m.bankDetails, m.narration, m.batchId, m.settlementId, cleanProof(m.proofImg) || keepMain[m.id] || '']);
     });
     (p.upiTargets || []).forEach(function (t) {
       out.UPI_Targets.push([t.id, p.id, p.name, t.date, t.name, t.upiId, t.targetAmount, t.note]);
     });
     (p.upiHisab || []).forEach(function (u) {
-      out.UPI_Payouts.push([u.id, p.id, p.name, u.date, u.payeeName, u.payeeUpi, u.allocatedTargetId, u.amount, u.appMode, u.utr, u.note, u.status, u.batchId, cleanProof(u.proofImg)]);
+      out.UPI_Payouts.push([u.id, p.id, p.name, u.date, u.payeeName, u.payeeUpi, u.allocatedTargetId, u.amount, u.appMode, u.utr, u.note, u.status, u.batchId, cleanProof(u.proofImg) || keepUpi[u.id] || '']);
     });
     (p.finalizedBatches || []).forEach(function (b) {
       out.Finalized_Batches.push([b.id, p.id, p.name, b.date, b.fromDate, b.toDate, b.narration, b.totalAmount, b.entryCount, JSON.stringify(b.targetSnapshot || [])]);
@@ -1273,6 +1309,7 @@ function syncAllToSheets(data) {
     });
   });
   Object.keys(out).forEach(function (name) { writeSheet(ss, name, out[name]); });
+  } finally { try { lock.releaseLock(); } catch (e) {} }
 }
 
 // ---------- READ (understands both the old and the new column layouts) ----------
@@ -1436,6 +1473,8 @@ function saveProofToDrive(partyName, fileName, base64Data) {
   const folder = proofFolderFor(partyName);
   const cleanB64 = base64Data.indexOf(',') > -1 ? base64Data.split(',')[1] : base64Data;
   const blob = Utilities.newBlob(Utilities.base64Decode(cleanB64), 'image/jpeg', fileName || ('proof_' + Date.now() + '.jpg'));
+  const same = fileName ? folder.getFilesByName(fileName) : null;
+  if (same && same.hasNext()) return 'https://lh3.googleusercontent.com/d/' + same.next().getId();   // already uploaded once
   const file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return 'https://lh3.googleusercontent.com/d/' + file.getId();
@@ -1490,7 +1529,8 @@ function dailyBackup() {
     const f = files.next();
     if (f.getDateCreated().getTime() < cutoff) f.setTrashed(true);
   }
-}`;
+}
+`;
 
     let activeView = 'workspace';
     let activePartyId = 'P-1';
@@ -2216,8 +2256,10 @@ function dailyBackup() {
       if (!dataUrl || !getGasWebAppUrl()) return;
       const party = state.parties.find(p => p.id === partyId);
       if (!party) return;
-      uploadProofToDriveIfConnected(party.name, fileName, dataUrl).then(driveUrl => {
+      const pre = (party[listName] || []).find(x => x.id === entryId);
+      uploadProofToDriveIfConnected(party.name, pre ? proofFileName(listName, pre) : fileName, dataUrl, entryId, listName).then(driveUrl => {
         if (!driveUrl) { showToast('Screenshot saved on this phone — will upload to Drive automatically'); return; }
+        if (driveUrl === 'SENT') { showToast('Screenshot sent to Google Drive ✓'); return; }
         const p = state.parties.find(x => x.id === partyId);
         const entry = p && (p[listName] || []).find(x => x.id === entryId);
         if (entry && entry.proofImg === dataUrl) {
@@ -2248,29 +2290,40 @@ function dailyBackup() {
         } catch (e) { resolve(dataUrl); }
       });
     }
-    async function uploadProofToDriveIfConnected(partyName, fileName, compressedDataUrl) {
+    const uploadTries = {};   // entryId -> { n, last, err }
+    function noteUploadTry(entryId, err) { if (!entryId) return; const t = uploadTries[entryId] || { n: 0 }; t.n++; t.last = Date.now(); t.err = err || ''; uploadTries[entryId] = t; }
+    // returns the Drive link, 'SENT' (sent by the backup route; the link arrives with the next sync), or null
+    async function uploadProofToDriveIfConnected(partyName, fileName, compressedDataUrl, entryId, listName) {
       const url = getGasWebAppUrl();
       if (!url || !compressedDataUrl || !compressedDataUrl.startsWith('data:')) return null;
-      if (navigator.onLine === false) return null;
+      if (navigator.onLine === false) { noteUploadTry(entryId, 'No internet'); return null; }
+      let light = compressedDataUrl;
+      try { if (compressedDataUrl.length > 200000) light = await shrinkDataUrl(compressedDataUrl, 900, 0.62); } catch (e) {}
+      const payload = { action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light, entryId: entryId || '', listName: listName || '' };
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const killer = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
       try {
-        // already small (under ~150 KB): send as is, no second re-encode
-        const light = compressedDataUrl.length < 200000 ? compressedDataUrl : await shrinkDataUrl(compressedDataUrl, 900, 0.62);
-        const resp = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light }),
-          signal: ctrl ? ctrl.signal : undefined
-        });
+        const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
         const json = JSON.parse(await resp.text());
-        if (json && json.ok && json.url) return json.url;
+        if (json && json.ok && json.url) { if (entryId) delete uploadTries[entryId]; return json.url; }
+        noteUploadTry(entryId, (json && json.error) || 'Drive did not accept the photo');
+        if (json && json.error) return null;   // a real error from the script: do not resend the same way
       } catch (e) {
       } finally { if (killer) clearTimeout(killer); }
-      return null;   // stays on the phone; retried every 20 seconds until it reaches Drive
+      // backup route (same one the Sheet sync uses on phones): the script saves the photo and writes the link in the Sheet
+      if (!entryId) return null;
+      const prev = uploadTries[entryId];
+      if (prev && prev.sent && Date.now() - prev.sent < 120000) return 'SENT';   // already sent; wait for the sync to bring the link
+      try {
+        await formPostRequest(url, payload);
+        const t = uploadTries[entryId] || { n: 0 }; t.sent = Date.now(); t.n++; t.err = ''; uploadTries[entryId] = t;
+        scheduleSync(12000);   // pulls the Drive link that the script wrote into the Sheet
+        return 'SENT';
+      } catch (e) { noteUploadTry(entryId, 'Upload could not be sent'); return null; }
     }
     // upload any screenshots still waiting (offline earlier, or a failed upload) — a few at a time, quietly
     let pendingUploadsBusy = false;
+    function proofFileName(list, x) { return `${list === 'upiHisab' ? 'UPI' : 'MAIN'}_${String(x.payeeName || x.type || '').replace(/[^A-Za-z0-9 _-]/g, '').trim()}_${x.date}_${x.id}.jpg`; }
     async function uploadPendingProofs() {
       if (pendingUploadsBusy || !getGasWebAppUrl() || navigator.onLine === false) return;
       pendingUploadsBusy = true;
@@ -2281,9 +2334,10 @@ function dailyBackup() {
         })));
         for (const j of jobs.slice(0, 8)) {
           const data = j.x.proofImg;
-          const link = await uploadProofToDriveIfConnected(j.p.name, `${j.list === 'upiHisab' ? 'UPI' : 'MAIN'}_${j.x.payeeName || j.x.type || ''}_${j.x.date}.jpg`, data);
-          if (link && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
-          if (!link) break;   // no internet or Drive busy: try again on the next 20-second round
+          if (navigator.onLine === false) break;
+          const link = await uploadProofToDriveIfConnected(j.p.name, proofFileName(j.list, j.x), data, j.x.id, j.list);
+          if (link && link !== 'SENT' && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
+          // a failed photo no longer blocks the others: carry on with the next one
         }
       } finally { pendingUploadsBusy = false; }
     }
@@ -2918,11 +2972,15 @@ function dailyBackup() {
             btn('💸 Pay now', `window.closeModal('attentionModal');window.payNowForTarget('${t.id}')`, 'attn-green') + tick(t.key))) +
         section('🎯', 'Payments not linked to a target', 'These are not counted against any payee. Pick the target in the payment to link it.', o.unassigned,
           x => row(upiLine(x.u), btn('✏️ Link target', `window.closeModal('attentionModal');window.openEditUpiModal('${x.u.id}')`) + tick(x.key))) +
-        section('📷', 'Transactions without screenshot', 'No screenshot on Google Drive yet. Tap "Show details" to see everything about each one. "Saved on this phone" means it will upload automatically.', o.shots,
+        section('📷', 'Transactions without screenshot', `No screenshot on Google Drive yet. Photos kept on this phone upload by themselves while the app is open.${o.shots.some(q => q.pending) ? ` <button type="button" onclick="window.uploadAllNow()" class="attn-btn attn-green" style="margin-left:6px">☁️ Upload now</button>` : ''}`, o.shots,
           x => {
             const e = x.e, isUpi = x.kind === 'UPI';
             const title = isUpi ? (e.payeeName || '—') : (e.narration || (e.type === 'CASH_RETURN' ? 'Cash returned' : 'Payment received'));
-            const status = x.pending ? '<span class="text-amber-600 font-extrabold">☁️ Saved on this phone — not on Drive yet</span>' : '<span class="text-rose-600 font-extrabold">✖ No screenshot</span>';
+            const tr = uploadTries[e.id];
+            const status = !x.pending ? '<span class="text-rose-600 font-extrabold">✖ No screenshot</span>'
+              : (tr && tr.sent && Date.now() - tr.sent < 300000) ? '<span class="text-sky-600 font-extrabold">⏳ Sent to Drive — the link arrives with the next sync</span>'
+              : (tr && tr.err) ? `<span class="text-amber-600 font-extrabold">☁️ On this phone — last try failed: ${escapeHTML(tr.err)}</span>`
+              : '<span class="text-amber-600 font-extrabold">☁️ On this phone — uploading to Drive</span>';
             const tgtName = id => { const t = (party.upiTargets || []).find(q => q.id === id); return t ? escapeHTML(getTargetDisplayName(t)) + ' (target ' + escapeHTML(formatShortDate(t.date)) + ')' : (id ? 'Target not found' : 'Not linked'); };
             const pairs = isUpi ? [
               ['Date', escapeHTML(formatShortDate(e.date))], ['Paid to', escapeHTML(e.payeeName || '')], ['UPI / mobile', escapeHTML(e.payeeUpi || '')],
@@ -2946,6 +3004,13 @@ function dailyBackup() {
       document.getElementById('attnBody').innerHTML = html || '<div class="p-8 text-center"><div class="text-4xl mb-2">✅</div><div class="font-extrabold">Nothing needs attention</div><div class="text-xs theme-text-faint mt-1">Everything is checked.</div></div>';
       updateAttentionBadge();
     }
+    window.uploadAllNow = async function () {
+      showToast('Uploading screenshots to Google Drive…');
+      Object.keys(uploadTries).forEach(k => { if (uploadTries[k]) uploadTries[k].sent = 0; });
+      try { await uploadPendingProofs(); } catch (e) {}
+      try { renderAttention(); } catch (e) {}
+      setTimeout(() => { try { window.syncNow(false); } catch (e) {} }, 8000);
+    };
     window.openAttention = function () { renderAttention(); window.openModal('attentionModal'); };
     window.attnTick = function (key) { attnSetResolved(key, true); renderAttention(); };
     window.attnUntick = function (key) { attnSetResolved(key, false); renderAttention(); };
