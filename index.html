@@ -182,6 +182,16 @@
     html.dark-mode .g-blue { color: #93c5fd; } html.dark-mode .g-indigo { color: #c7d2fe; } html.dark-mode .g-purple { color: #d8b4fe; } html.dark-mode .g-rose { color: #fda4af; } html.dark-mode .g-green { color: #6ee7b7; }
     .tool-btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border-radius: 12px; font-size: 12px; font-weight: 800; border: 1px solid rgba(99,102,241,0.3); background: rgba(99,102,241,0.08); color: #4338ca; cursor: pointer; }
     .tool-btn:hover { background: rgba(99,102,241,0.16); }
+    .tool-btn-attn { border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.12); color: #b45309; }
+    html.dark-mode .tool-btn-attn { color: #fcd34d; }
+    .attn-sec { border: 1px solid rgba(148,163,184,0.35); border-radius: 16px; padding: 10px 12px; }
+    .attn-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; margin-bottom: 2px; }
+    .attn-n { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 11px; text-align: center; margin-left: 4px; }
+    .attn-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px dashed rgba(148,163,184,0.35); }
+    .attn-btn { padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(79,70,229,0.4); background: rgba(79,70,229,0.08); color: #4338ca; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+    .attn-red { border-color: rgba(225,29,72,0.45); background: rgba(225,29,72,0.08); color: #be123c; }
+    .attn-green { border-color: rgba(5,150,105,0.45); background: rgba(5,150,105,0.1); color: #047857; }
+    html.dark-mode .attn-btn { color: #c7d2fe; } html.dark-mode .attn-red { color: #fda4af; } html.dark-mode .attn-green { color: #6ee7b7; }
     .tool-btn-green { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.1); color: #047857; }
     html.dark-mode .tool-btn { color: #c7d2fe; } html.dark-mode .tool-btn-green { color: #6ee7b7; }
     .tool-badge { background: #e11d48; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 10px; line-height: 16px; }
@@ -370,6 +380,17 @@
     </div>
   </div>
 
+  <!-- ==================== NEEDS ATTENTION ==================== -->
+  <div id="attentionModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="surface-card w-full sm:max-w-2xl max-h-[90vh] rounded-t-3xl sm:rounded-3xl border shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-500 to-rose-500 text-white flex items-center justify-between">
+        <div><div class="font-extrabold text-base">⚠️ Needs attention</div><div id="attnSub" class="text-xs font-semibold opacity-90">Things to fix before closing the hisab</div></div>
+        <button type="button" onclick="window.closeModal('attentionModal')" class="w-9 h-9 rounded-xl bg-white/20 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <div id="attnBody" class="p-4 space-y-4 overflow-y-auto"></div>
+    </div>
+  </div>
+
   <button type="button" id="fabAddUpi" class="fab-add hidden-fab" onclick="window.openAddUpiModal()" title="Add UPI payment" aria-label="Add UPI payment">＋</button>
 
   <!-- ==================== TOAST NOTIFICATION ==================== -->
@@ -451,6 +472,7 @@
           </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="window.openAttention()" class="tool-btn tool-btn-attn" title="Things to fix">⚠️ <span>Needs attention</span> <span id="attnCount" class="hidden tool-badge">0</span></button>
           <button type="button" onclick="window.shareSummaryWhatsApp()" class="tool-btn tool-btn-green" title="Share summary on WhatsApp">💬 <span>Share</span></button>
         </div>
       </div>
@@ -1123,7 +1145,8 @@
       },
       setItem(key, val) {
         __memStore[key] = String(val);
-        try { if (window.localStorage) window.localStorage.setItem(key, String(val)); } catch (e) {}
+        try { if (window.localStorage) window.localStorage.setItem(key, String(val)); return true; }
+        catch (e) { return false; }   // storage full: the caller warns and sends the photos to the Sheet/Drive now
       },
       removeItem(key) {
         delete __memStore[key];
@@ -1592,7 +1615,11 @@ function dailyBackup() {
       const nowJSON = JSON.stringify(state);
       lastSavedJSON = nowJSON;
       try { updateUndoButton(); } catch (e) {}
-      safeStorage.setItem(STORAGE_KEY, nowJSON);
+      if (!safeStorage.setItem(STORAGE_KEY, nowJSON)) {
+        // this phone's storage is full: push photos out now so nothing is lost
+        showToast('Phone storage is full — sending screenshots to Drive now');
+        try { uploadPendingProofs().catch(() => {}); } catch (e) {}
+      }
       if (!skipCloudSync && getGasWebAppUrl()) scheduleSync();
     }
 
@@ -2165,7 +2192,7 @@ function dailyBackup() {
       const party = state.parties.find(p => p.id === partyId);
       if (!party) return;
       uploadProofToDriveIfConnected(party.name, fileName, dataUrl).then(driveUrl => {
-        if (!driveUrl) return;
+        if (!driveUrl) { showToast('Screenshot saved on this phone — will upload to Drive automatically'); return; }
         const p = state.parties.find(x => x.id === partyId);
         const entry = p && (p[listName] || []).find(x => x.id === entryId);
         if (entry && entry.proofImg === dataUrl) {
@@ -2200,17 +2227,22 @@ function dailyBackup() {
       const url = getGasWebAppUrl();
       if (!url || !compressedDataUrl || !compressedDataUrl.startsWith('data:')) return null;
       if (navigator.onLine === false) return null;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const killer = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
       try {
-        const light = await shrinkDataUrl(compressedDataUrl, 900, 0.62);
+        // already small (under ~150 KB): send as is, no second re-encode
+        const light = compressedDataUrl.length < 200000 ? compressedDataUrl : await shrinkDataUrl(compressedDataUrl, 900, 0.62);
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light })
+          body: JSON.stringify({ action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light }),
+          signal: ctrl ? ctrl.signal : undefined
         });
         const json = JSON.parse(await resp.text());
         if (json && json.ok && json.url) return json.url;
-      } catch (e) {}
-      return null;   // stays on the phone and is retried automatically on the next sync
+      } catch (e) {
+      } finally { if (killer) clearTimeout(killer); }
+      return null;   // stays on the phone; retried every 20 seconds until it reaches Drive
     }
     // upload any screenshots still waiting (offline earlier, or a failed upload) — a few at a time, quietly
     let pendingUploadsBusy = false;
@@ -2222,14 +2254,16 @@ function dailyBackup() {
         state.parties.forEach(p => ['upiHisab', 'mainLedger'].forEach(list => (p[list] || []).forEach(x => {
           if (x && x.proofImg && /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg))) jobs.push({ p, list, x });
         })));
-        for (const j of jobs.slice(0, 6)) {
+        for (const j of jobs.slice(0, 8)) {
           const data = j.x.proofImg;
           const link = await uploadProofToDriveIfConnected(j.p.name, `${j.list === 'upiHisab' ? 'UPI' : 'MAIN'}_${j.x.payeeName || j.x.type || ''}_${j.x.date}.jpg`, data);
           if (link && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
-          if (!link) break;
+          if (!link) break;   // no internet or Drive busy: try again on the next 20-second round
         }
       } finally { pendingUploadsBusy = false; }
     }
+    // keep retrying screenshots that have not reached Drive yet (every 20 seconds, only when online)
+    setInterval(() => { uploadPendingProofs().catch(() => {}); }, 20000);
 
     // ==================== FORMATTING & UI HELPERS ====================
     function formatINR(num) {
@@ -2794,6 +2828,64 @@ function dailyBackup() {
     };
 
     // ---- WhatsApp sharing ----
+    // ==================== NEEDS ATTENTION ====================
+    function utrKeyOf(v) { const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^UTR/, ''); return k.length >= 6 && !/^(NA|NIL)$/.test(k) ? k : ''; }
+    function collectAttention(party) {
+      const ups = (party.upiHisab || []).filter(u => u.status === 'OPEN');
+      const liveT = new Set((party.upiTargets || []).map(t => t.id));
+      const noShot = ups.filter(u => !isRealPhoto(u.proofImg) && !/^data:image\/(jpeg|png|webp)/.test(String(u.proofImg || '')));
+      const waiting = [...ups, ...(party.mainLedger || [])].filter(x => /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg || '')));
+      const unassigned = ups.filter(u => !u.allocatedTargetId || !liveT.has(u.allocatedTargetId));
+      // possible duplicates: same UTR, or same payee + amount + date
+      const dups = [];
+      const seenU = new Map(), seenK = new Map();
+      (party.upiHisab || []).forEach(u => {
+        const k1 = utrKeyOf(u.utr);
+        const k2 = `${String(realName(u.payeeName) || u.payeeName || '').toLowerCase()}|${Number(u.amount) || 0}|${String(u.date).slice(0, 10)}`;
+        const prev = (k1 && seenU.get(k1)) || seenK.get(k2);
+        if (prev && (prev.status === 'OPEN' || u.status === 'OPEN')) dups.push({ a: prev, b: u, why: k1 && seenU.get(k1) ? 'same UTR' : 'same payee, amount & date' });
+        if (k1) seenU.set(k1, u);
+        seenK.set(k2, u);
+      });
+      const overdue = overdueTargets(party);
+      const m = getPartyMetrics(party);
+      const cashNoProof = m.activeEntries.filter(e => e.type === 'CASH_RETURN' && !isRealPhoto(e.proofImg));
+      return { noShot, waiting, unassigned, dups, overdue, cashNoProof };
+    }
+    function attentionCount(a) { return a.noShot.length + a.unassigned.length + a.dups.length + a.overdue.length + a.cashNoProof.length; }
+    function updateAttentionBadge() {
+      const el = document.getElementById('attnCount');
+      if (!el) return;
+      try { const n = attentionCount(collectAttention(getActiveParty())); el.textContent = n > 99 ? '99+' : n; el.classList.toggle('hidden', !n); } catch (e) {}
+    }
+    window.openAttention = function () {
+      const party = getActiveParty();
+      const a = collectAttention(party);
+      const n = attentionCount(a);
+      document.getElementById('attnSub').textContent = n ? `${n} thing${n === 1 ? '' : 's'} to check for ${party.name}` : `All clear for ${party.name} ✓`;
+      const row = (left, right) => `<div class="attn-row"><div class="min-w-0">${left}</div><div class="flex gap-1.5 shrink-0">${right}</div></div>`;
+      const upiLine = u => `<div class="text-sm font-extrabold truncate">${escapeHTML(u.payeeName || '—')} • <span class="text-blue-600 num">${formatINR(u.amount)}</span></div><div class="text-[11px] theme-text-faint num truncate">${escapeHTML(formatShortDate(u.date))} • UTR ${escapeHTML(u.utr || '—')}</div>`;
+      const btn = (label, js, cls) => `<button type="button" onclick="window.closeModal('attentionModal');${js}" class="attn-btn ${cls || ''}">${label}</button>`;
+      const section = (icon, title, help, items, html, limit) => items.length ? `<div class="attn-sec"><div class="attn-head"><span>${icon} ${title} <span class="attn-n">${items.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">${help}</div>${items.slice(0, limit || 40).map(html).join('')}${items.length > (limit || 40) ? `<div class="text-[11px] theme-text-faint text-center mt-1">…and ${items.length - (limit || 40)} more</div>` : ''}</div>` : '';
+      let html =
+        section('🔁', 'Possible duplicate payments', 'Same UTR, or same payee with the same amount on the same day. Delete the extra one if it was entered twice.', a.dups,
+          d => row(`<div class="text-[11px] font-extrabold text-rose-600">${d.why}</div>${upiLine(d.b)}<div class="text-[11px] theme-text-faint truncate">also: ${escapeHTML(formatShortDate(d.a.date))} • ${escapeHTML(d.a.payeeName || '')} • ${formatINR(d.a.amount)}${d.a.status !== 'OPEN' ? ' (clubbed)' : ''}</div>`,
+            (d.b.status === 'OPEN' ? btn('🗑 Delete this', `window.deleteUpiEntry('${d.b.id}');setTimeout(window.openAttention,300)`, 'attn-red') : '') + (d.b.status === 'OPEN' ? btn('✏️ Open', `window.openEditUpiModal('${d.b.id}')`) : ''))) +
+        section('⏰', `Targets pending ${remindDays()}+ days`, 'Still short of the target. Tap Pay now to add the payment.', a.overdue,
+          o => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(o.name)}</div><div class="text-[11px] theme-text-faint">target ${escapeHTML(formatShortDate(o.date))} • ${o.age} days • <span class="text-rose-600 font-extrabold">${formatINR(o.left)} left</span></div>`,
+            btn('💸 Pay now', `window.payNowForTarget('${o.id}')`, 'attn-green'))) +
+        section('🎯', 'Payments not linked to a target', 'These are not counted against any payee. Pick the target in the payment to link it.', a.unassigned,
+          u => row(upiLine(u), btn('✏️ Link target', `window.openEditUpiModal('${u.id}')`))) +
+        section('📷', 'UPI payments without screenshot', 'Attach the payment screenshot as proof.', a.noShot,
+          u => row(upiLine(u), btn('📷 Add screenshot', `window.openEditUpiModal('${u.id}')`))) +
+        section('💵', 'Cash returned without proof', 'Add a photo of the receipt or slip.', a.cashNoProof,
+          e => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(e.narration || 'Cash returned')} • <span class="text-rose-500 num">${formatINR(e.amount)}</span></div><div class="text-[11px] theme-text-faint">${escapeHTML(formatShortDate(e.date))}</div>`,
+            btn('📎 Add proof', `window.switchTab('MAIN');window.pickMainProof('${e.id}')`)));
+      if (a.waiting.length) html += `<div class="attn-sec"><div class="attn-head"><span>☁️ Screenshots waiting to upload <span class="attn-n">${a.waiting.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">Saved on this device; they upload to Google Drive automatically when online.</div>${row('<div class="text-xs font-bold">Upload them now</div>', `<button type="button" onclick="uploadPendingProofs().then(()=>window.openAttention())" class="attn-btn">☁️ Upload now</button>`)}</div>`;
+      document.getElementById('attnBody').innerHTML = html || '<div class="p-8 text-center"><div class="text-4xl mb-2">✅</div><div class="font-extrabold">Nothing needs attention</div><div class="text-xs theme-text-faint mt-1">All payments have screenshots, are linked to targets, and no duplicates were found.</div></div>';
+      window.openModal('attentionModal');
+    };
+
     window.shareSummaryWhatsApp = function () {
       const party = getActiveParty();
       const m = getPartyMetrics(party);
@@ -2837,6 +2929,7 @@ function dailyBackup() {
       document.getElementById('wsPartyMeta').textContent = `${party.contact || 'Contact'} • ${party.city || 'City'} • ${party.phone || ''}`;
       document.getElementById('cardReceived').textContent = formatINR(m.totalReceived);
       try { renderGlance(); } catch (e) { console.error(e); }
+      try { updateAttentionBadge(); } catch (e) {}
       const recCount = m.activeEntries.filter(e => e.type === 'RECEIVED').length;
       document.getElementById('cardReceivedSub').textContent = `${recCount} credit entr${recCount === 1 ? 'y' : 'ies'}`;
       document.getElementById('cardReturned').textContent = formatINR(m.totalReturnedMain);
@@ -3419,6 +3512,15 @@ function dailyBackup() {
           if (v > 0 && v < 1e8) cands.push({ v, raw, sym });
         }
       });
+      // no ₹ amount found (OCR often drops the ₹ sign): take a line that is only a number, 3–7 digits,
+      // skipping UTR, phone, date, balance and reference lines
+      if (!cands.length) {
+        lines.forEach(l => {
+          if (/utr|ref|upi\s*id|@|balance|mobile|phone|\+91|date|\b20[0-9]{2}\b|\b[0-9]{4}\b.*[a-z]/i.test(l)) return;
+          const pm = l.match(/^[^0-9]{0,3}([0-9]{3,7})[^0-9]{0,3}$/);
+          if (pm) { const v = Number(pm[1]); if (v > 0) cands.push({ v, raw: pm[1], sym: false }); }
+        });
+      }
       if (cands.length) {
         const count = v => cands.filter(c => c.v === v).length;
         // "₹" read as a leading 7 or 2: use the shorter number if it also appears elsewhere
