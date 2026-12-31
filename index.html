@@ -4054,22 +4054,25 @@ function dailyBackup() {
       // unassigned / direct payments are taken by their payment date
       const anyGroup = new Set();
       computeTargetReconciliation(party).forEach(r => r.allSlots.forEach(sl => sl.items.forEach(it => anyGroup.add(it.u.id))));
-      const liveT = new Set((party.upiTargets || []).map(t => t.id));
-      const advances = [];
-      if (tgtFilter === 'ALL') (party.upiHisab || []).forEach(u => {
+      // every open payment dated in this period is finalized in FULL.
+      // the part not needed by this period's targets (extra paid / advance) is remembered as advance credit
+      const advParts = new Map();
+      const inGroups = new Set();
+      groups.forEach(r => r.allSlots.forEach(sl => sl.items.forEach(it => inGroups.add(it.u.id))));
+      (party.upiHisab || []).forEach(u => {
         if (u.status !== 'OPEN' || !inRange(u.date, fromD, toD)) return;
-        const unlinked = !u.allocatedTargetId || !liveT.has(u.allocatedTargetId);
-        if (unlinked && (anyGroup.has(u.id) || isAdvancePayment(party, u))) {
-          // advance to a payee without an open target: your choice decides
-          advances.push(u);
-          if (finAdvIsFinal(u.id)) parts.set(u.id, Number(u.amount) || 0); else parts.delete(u.id);
-          return;
-        }
-        if (!anyGroup.has(u.id)) parts.set(u.id, Number(u.amount) || 0);
+        if (tgtFilter !== 'ALL' && !inGroups.has(u.id)) return;
+        const amt = Number(u.amount) || 0;
+        const isPayeeOfTarget = anyGroup.has(u.id) || isAdvancePayment(party, u);
+        if (!isPayeeOfTarget) { parts.set(u.id, amt); return; }          // direct payment (no target ever): just finalized
+        const rest = Math.round((amt - (parts.get(u.id) || 0)) * 100) / 100;
+        if (rest > 0.5) advParts.set(u.id, rest);
       });
-      const selected = (party.upiHisab || []).filter(u => u.status === 'OPEN' && (parts.get(u.id) || 0) > 0.0001);
-      const total = selected.reduce((a, u) => a + parts.get(u.id), 0);
-      return { fromD, toD, tgtFilter, groups, selected, parts, total, surplusKept, advances };
+      const selected = (party.upiHisab || []).filter(u => u.status === 'OPEN' && ((parts.get(u.id) || 0) + (advParts.get(u.id) || 0)) > 0.0001);
+      const total = selected.reduce((a, u) => a + (parts.get(u.id) || 0) + (advParts.get(u.id) || 0), 0);
+      const advances = selected.filter(u => advParts.has(u.id));
+      const advTotal = advances.reduce((a, u) => a + advParts.get(u.id), 0);
+      return { fromD, toD, tgtFilter, groups, selected, parts, advParts, total, surplusKept, advances, advTotal };
     }
 
     window.previewFinalizeBatch = function () {
@@ -4085,22 +4088,15 @@ function dailyBackup() {
       if (tInfo) tInfo.innerHTML = sel.groups.length
         ? `<strong>${sel.groups.length} target payee${sel.groups.length > 1 ? 's' : ''}</strong> in this period${pend.length ? ` • <span class="text-rose-600">${pend.length} still pending (${formatINR(pend.reduce((s, r) => s + Math.abs(r.diff), 0))})</span>` : ' • all fully paid ✓'}`
         : 'No target payees in this period';
-      if (tInfo && sel.surplusKept > 0.5) tInfo.innerHTML += `<div class="mt-1 text-amber-600">💰 ${formatINR(sel.surplusKept)} surplus (extra paid) stays open as advance — it will be adjusted against the next target of the same payee</div>`;
+      if (false) tInfo.innerHTML += `<div class="mt-1 text-amber-600">💰 ${formatINR(sel.surplusKept)} surplus (extra paid) stays open as advance — it will be adjusted against the next target of the same payee</div>`;
       const advEl = document.getElementById('finAdvanceList');
       if (advEl) {
         const adv = sel.advances || [];
-        if (!adv.length) advEl.innerHTML = '';
-        else {
-          const nFin = adv.filter(u => finAdvIsFinal(u.id));
-          const seg = (u) => { const f = finAdvIsFinal(u.id); return `<div class="adv-seg"><button type="button" onclick="window.setFinAdv('${u.id}','final')" class="${f ? 'on-final' : ''}">✔ Finalize now</button><button type="button" onclick="window.setFinAdv('${u.id}','carry')" class="${f ? '' : 'on-carry'}">↪ Carry forward</button></div>`; };
-          advEl.innerHTML = `<div class="adv-box">
-            <div class="flex items-center justify-between gap-2 flex-wrap"><div class="font-extrabold text-sm">💰 Advance payments (${adv.length})</div>
-              <div class="flex gap-1.5"><button type="button" onclick="window.setFinAdv('*','final')" class="attn-btn attn-green">Finalize all</button><button type="button" onclick="window.setFinAdv('*','carry')" class="attn-btn">Carry all forward</button></div></div>
-            <div class="text-[12px] theme-text-faint mt-1">Paid to payees with no open target. <b>Finalize now</b> closes it in this batch and still counts it first when the payee's next target is added (you'll only see the rest to pay). <b>Carry forward</b> keeps it open as advance.</div>
-            ${adv.map(u => `<div class="adv-row"><div class="min-w-0"><div class="font-extrabold text-[14px]">${escapeHTML(payeeNameOf(u, party))} • <span class="text-blue-600 num">${formatINR(u.amount)}</span></div><div class="text-[12px] theme-text-faint num">${escapeHTML(formatShortDate(u.date))} • UTR ${escapeHTML(u.utr || '—')}${u.payeeUpi ? ' • ' + escapeHTML(u.payeeUpi) : ''}</div></div>${seg(u)}</div>`).join('')}
-            <div class="text-[12px] font-extrabold mt-2">${nFin.length} to finalize (${formatINR(nFin.reduce((a, u) => a + (Number(u.amount) || 0), 0))}) • ${adv.length - nFin.length} carried forward (${formatINR(adv.filter(u => !finAdvIsFinal(u.id)).reduce((a, u) => a + (Number(u.amount) || 0), 0))})</div>
+        advEl.innerHTML = !adv.length ? '' : `<div class="adv-box">
+            <div class="font-extrabold text-sm">💰 Advance remembered: ${formatINR(sel.advTotal)} (${adv.length} payment${adv.length > 1 ? 's' : ''})</div>
+            <div class="text-[12px] theme-text-faint mt-1">Included in this hisab. Each payee's extra or advance is remembered and adjusted against their next target, in any later batch, so you only see what is left to pay.</div>
+            ${adv.map(u => `<div class="adv-row"><div class="min-w-0"><div class="font-extrabold text-[14px]">${escapeHTML(payeeNameOf(u, party))} • <span class="text-purple-600 num">${formatINR(sel.advParts.get(u.id))}</span> advance</div><div class="text-[12px] theme-text-faint num">${escapeHTML(formatShortDate(u.date))} • paid ${formatINR(u.amount)} • UTR ${escapeHTML(u.utr || '—')}</div></div></div>`).join('')}
           </div>`;
-        }
       }
       document.getElementById('finAmountText').textContent = formatINR(total);
       document.getElementById('finNarration').value = `Payment hisab from ${formatShortDate(fromD)} to ${formatShortDate(toD)} (${selected.length} UPI payouts)`;
@@ -4124,17 +4120,36 @@ function dailyBackup() {
       // snapshot of every target payee in this period (all target dates kept)
       const targetSnapshot = sel.groups.map((r, i) => ({ targetId: r.id, name: r.name, upiId: r.upiId, note: r.note || '', targetAmount: r.targetAmount, paidAmount: r.paid, tids: r.tranches.map(t => t.id), dates: r.tranches.map(t => ({ date: t.date, amount: Number(t.targetAmount) || 0 })), date: r.tranches[0] ? r.tranches[0].date : '' }));
       // a payment that is only partly against this period is split: that part is closed, the rest stays open
-      selected.forEach(u => {
-        const part = sel.parts.get(u.id);
+      const closingNow = new Set();
+      if (closeTargets) sel.groups.forEach(r => r.tranches.forEach(t => closingNow.add(t.id)));
+      const liveNow = new Set((party.upiTargets || []).map(t => t.id));
+      const extraRecs = [];
+      selected.forEach((u, i) => {
         const amt = Number(u.amount) || 0;
-        if (part < amt - 0.0001) {
-          party.upiHisab.push({ ...u, id: u.id + '-R' + Date.now().toString(36), amount: Math.round((amt - part) * 100) / 100, status: 'OPEN', batchId: null, note: ((u.note ? u.note + ' • ' : '') + `Carried forward from ${formatINR(amt)} payment (UTR ${u.utr || '—'}) — adjusts against the next target`) });
+        const part = sel.parts.get(u.id) || 0;
+        const adv = (sel.advParts && sel.advParts.get(u.id)) || 0;
+        // advance credit stays linked to a target that is still open after this batch, otherwise waits for the next target
+        const creditTarget = (u.allocatedTargetId && liveNow.has(u.allocatedTargetId) && !closingNow.has(u.allocatedTargetId)) ? u.allocatedTargetId : null;
+        const outside = Math.round((amt - part - adv) * 100) / 100;   // part counted for this period's target but paid outside the period
+        if (outside > 0.5) {
+          extraRecs.push({ ...u, id: u.id + '-R' + Date.now().toString(36) + i, amount: outside, status: 'OPEN', batchId: null, note: ((u.note ? u.note + ' • ' : '') + `Carried forward from ${formatINR(amt)} payment (UTR ${u.utr || '—'}) — adjusts against the next target`) });
+        }
+        if (part > 0.5 && adv > 0.5) {
+          extraRecs.push({ ...u, id: u.id + '-A' + Date.now().toString(36) + i, amount: Math.round(adv * 100) / 100, status: 'CLUBBED', batchId, allocatedTargetId: creditTarget,
+            note: `[Advance finalized in ${batchId}] • ${formatINR(adv)} extra of ${formatINR(amt)} payment (UTR ${u.utr || '—'})` });
+          u.amount = Math.round(part * 100) / 100;
+          u.note = (u.note ? u.note + ' • ' : '') + `Part of ${formatINR(amt)} payment`;
+        } else if (adv > 0.5) {
+          u.amount = Math.round(adv * 100) / 100;
+          u.allocatedTargetId = creditTarget;
+          u.note = (u.note ? u.note + ' • ' : '') + `[Advance finalized in ${batchId}]`;
+        } else if (outside > 0.5) {
           u.amount = Math.round(part * 100) / 100;
           u.note = (u.note ? u.note + ' • ' : '') + `Part of ${formatINR(amt)} payment`;
         }
-        if ((sel.advances || []).some(a => a.id === u.id)) u.note = (u.note ? u.note + ' • ' : '') + `[Advance finalized in ${batchId}]`;
         u.status = 'CLUBBED'; u.batchId = batchId;
       });
+      party.upiHisab.push(...extraRecs);
       if (closeTargets && sel.groups.length) {
         const closeIds = new Set();
         sel.groups.forEach(r => r.tranches.forEach(t => closeIds.add(t.id)));
