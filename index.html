@@ -2830,61 +2830,83 @@ function dailyBackup() {
     // ---- WhatsApp sharing ----
     // ==================== NEEDS ATTENTION ====================
     function utrKeyOf(v) { const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^UTR/, ''); return k.length >= 6 && !/^(NA|NIL)$/.test(k) ? k : ''; }
+    const ATTN_RES_KEY = 'hisab_attn_resolved_v1';
+    function attnResolved() { try { return JSON.parse(safeStorage.getItem(ATTN_RES_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function attnSetResolved(key, on) { const m = attnResolved(); if (on) m[key] = 1; else delete m[key]; safeStorage.setItem(ATTN_RES_KEY, JSON.stringify(m)); }
     function collectAttention(party) {
-      const ups = (party.upiHisab || []).filter(u => u.status === 'OPEN');
+      const res = attnResolved();
+      const isUploaded = x => /^https?:\/\//i.test(String(x.proofImg || ''));
+      const isPending = x => /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg || ''));
       const liveT = new Set((party.upiTargets || []).map(t => t.id));
-      const noShot = ups.filter(u => !isRealPhoto(u.proofImg) && !/^data:image\/(jpeg|png|webp)/.test(String(u.proofImg || '')));
-      const waiting = [...ups, ...(party.mainLedger || [])].filter(x => /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg || '')));
-      const unassigned = ups.filter(u => !u.allocatedTargetId || !liveT.has(u.allocatedTargetId));
-      // possible duplicates: same UTR, or same payee + amount + date
+      const upis = party.upiHisab || [];
+      const ups = upis.filter(u => u.status === 'OPEN');
+      // duplicates: ONLY when two payments carry the same real UTR (no guessing from name/amount/date)
       const dups = [];
-      const seenU = new Map(), seenK = new Map();
-      (party.upiHisab || []).forEach(u => {
-        const k1 = utrKeyOf(u.utr);
-        const k2 = `${String(realName(u.payeeName) || u.payeeName || '').toLowerCase()}|${Number(u.amount) || 0}|${String(u.date).slice(0, 10)}`;
-        const prev = (k1 && seenU.get(k1)) || seenK.get(k2);
-        if (prev && (prev.status === 'OPEN' || u.status === 'OPEN')) dups.push({ a: prev, b: u, why: k1 && seenU.get(k1) ? 'same UTR' : 'same payee, amount & date' });
-        if (k1) seenU.set(k1, u);
-        seenK.set(k2, u);
+      const seen = new Map();
+      upis.forEach(u => {
+        const k = utrKeyOf(u.utr);
+        if (!k) return;
+        const prev = seen.get(k);
+        if (prev) { if (prev.status === 'OPEN' || u.status === 'OPEN') dups.push({ a: prev, b: u, key: 'DUP:' + [prev.id, u.id].sort().join('|') }); }
+        else seen.set(k, u);
       });
-      const overdue = overdueTargets(party);
-      const m = getPartyMetrics(party);
-      const cashNoProof = m.activeEntries.filter(e => e.type === 'CASH_RETURN' && !isRealPhoto(e.proofImg));
-      return { noShot, waiting, unassigned, dups, overdue, cashNoProof };
+      const overdue = overdueTargets(party).map(o => ({ ...o, key: 'TGT:' + o.id }));
+      const unassigned = ups.filter(u => !u.allocatedTargetId || !liveT.has(u.allocatedTargetId)).map(u => ({ u, key: 'UNA:' + u.id }));
+      const shots = [];
+      upis.forEach(u => { if (!isUploaded(u)) shots.push({ kind: 'UPI', e: u, pending: isPending(u), key: 'SHOT:' + u.id }); });
+      (party.mainLedger || []).forEach(m => {
+        if ((m.type === 'RECEIVED' || m.type === 'CASH_RETURN') && !isUploaded(m)) shots.push({ kind: 'MAIN', e: m, pending: isPending(m), key: 'SHOT:' + m.id });
+      });
+      shots.sort((x, y) => String(x.e.date || '').localeCompare(String(y.e.date || '')));
+      const open = {
+        dups: dups.filter(d => !res[d.key]),
+        overdue: overdue.filter(o => !res[o.key]),
+        unassigned: unassigned.filter(x => !res[x.key]),
+        shots: shots.filter(x => !res[x.key])
+      };
+      const done = [...dups, ...overdue, ...unassigned, ...shots].filter(x => res[x.key]);
+      return { open, done };
     }
-    function attentionCount(a) { return a.noShot.length + a.unassigned.length + a.dups.length + a.overdue.length + a.cashNoProof.length; }
+    function attentionCount(a) { return a.open.dups.length + a.open.overdue.length + a.open.unassigned.length + a.open.shots.length; }
     function updateAttentionBadge() {
       const el = document.getElementById('attnCount');
       if (!el) return;
       try { const n = attentionCount(collectAttention(getActiveParty())); el.textContent = n > 99 ? '99+' : n; el.classList.toggle('hidden', !n); } catch (e) {}
     }
-    window.openAttention = function () {
+    function renderAttention() {
       const party = getActiveParty();
       const a = collectAttention(party);
+      const o = a.open;
       const n = attentionCount(a);
       document.getElementById('attnSub').textContent = n ? `${n} thing${n === 1 ? '' : 's'} to check for ${party.name}` : `All clear for ${party.name} ✓`;
-      const row = (left, right) => `<div class="attn-row"><div class="min-w-0">${left}</div><div class="flex gap-1.5 shrink-0">${right}</div></div>`;
+      const row = (left, right) => `<div class="attn-row"><div class="min-w-0">${left}</div><div class="flex gap-1.5 shrink-0 flex-wrap justify-end">${right}</div></div>`;
       const upiLine = u => `<div class="text-sm font-extrabold truncate">${escapeHTML(u.payeeName || '—')} • <span class="text-blue-600 num">${formatINR(u.amount)}</span></div><div class="text-[11px] theme-text-faint num truncate">${escapeHTML(formatShortDate(u.date))} • UTR ${escapeHTML(u.utr || '—')}</div>`;
-      const btn = (label, js, cls) => `<button type="button" onclick="window.closeModal('attentionModal');${js}" class="attn-btn ${cls || ''}">${label}</button>`;
-      const section = (icon, title, help, items, html, limit) => items.length ? `<div class="attn-sec"><div class="attn-head"><span>${icon} ${title} <span class="attn-n">${items.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">${help}</div>${items.slice(0, limit || 40).map(html).join('')}${items.length > (limit || 40) ? `<div class="text-[11px] theme-text-faint text-center mt-1">…and ${items.length - (limit || 40)} more</div>` : ''}</div>` : '';
+      const btn = (label, js, cls) => `<button type="button" onclick="${js}" class="attn-btn ${cls || ''}">${label}</button>`;
+      const tick = key => btn('✔ Resolved', `window.attnTick('${key}')`, 'attn-green');
+      const section = (icon, title, help, items, html, limit) => items.length ? `<div class="attn-sec"><div class="attn-head"><span>${icon} ${title} <span class="attn-n">${items.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">${help}</div>${items.slice(0, limit || 60).map(html).join('')}${items.length > (limit || 60) ? `<div class="text-[11px] theme-text-faint text-center mt-1">…and ${items.length - (limit || 60)} more</div>` : ''}</div>` : '';
       let html =
-        section('🔁', 'Possible duplicate payments', 'Same UTR, or same payee with the same amount on the same day. Delete the extra one if it was entered twice.', a.dups,
-          d => row(`<div class="text-[11px] font-extrabold text-rose-600">${d.why}</div>${upiLine(d.b)}<div class="text-[11px] theme-text-faint truncate">also: ${escapeHTML(formatShortDate(d.a.date))} • ${escapeHTML(d.a.payeeName || '')} • ${formatINR(d.a.amount)}${d.a.status !== 'OPEN' ? ' (clubbed)' : ''}</div>`,
-            (d.b.status === 'OPEN' ? btn('🗑 Delete this', `window.deleteUpiEntry('${d.b.id}');setTimeout(window.openAttention,300)`, 'attn-red') : '') + (d.b.status === 'OPEN' ? btn('✏️ Open', `window.openEditUpiModal('${d.b.id}')`) : ''))) +
-        section('⏰', `Targets pending ${remindDays()}+ days`, 'Still short of the target. Tap Pay now to add the payment.', a.overdue,
-          o => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(o.name)}</div><div class="text-[11px] theme-text-faint">target ${escapeHTML(formatShortDate(o.date))} • ${o.age} days • <span class="text-rose-600 font-extrabold">${formatINR(o.left)} left</span></div>`,
-            btn('💸 Pay now', `window.payNowForTarget('${o.id}')`, 'attn-green'))) +
-        section('🎯', 'Payments not linked to a target', 'These are not counted against any payee. Pick the target in the payment to link it.', a.unassigned,
-          u => row(upiLine(u), btn('✏️ Link target', `window.openEditUpiModal('${u.id}')`))) +
-        section('📷', 'UPI payments without screenshot', 'Attach the payment screenshot as proof.', a.noShot,
-          u => row(upiLine(u), btn('📷 Add screenshot', `window.openEditUpiModal('${u.id}')`))) +
-        section('💵', 'Cash returned without proof', 'Add a photo of the receipt or slip.', a.cashNoProof,
-          e => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(e.narration || 'Cash returned')} • <span class="text-rose-500 num">${formatINR(e.amount)}</span></div><div class="text-[11px] theme-text-faint">${escapeHTML(formatShortDate(e.date))}</div>`,
-            btn('📎 Add proof', `window.switchTab('MAIN');window.pickMainProof('${e.id}')`)));
-      if (a.waiting.length) html += `<div class="attn-sec"><div class="attn-head"><span>☁️ Screenshots waiting to upload <span class="attn-n">${a.waiting.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">Saved on this device; they upload to Google Drive automatically when online.</div>${row('<div class="text-xs font-bold">Upload them now</div>', `<button type="button" onclick="uploadPendingProofs().then(()=>window.openAttention())" class="attn-btn">☁️ Upload now</button>`)}</div>`;
-      document.getElementById('attnBody').innerHTML = html || '<div class="p-8 text-center"><div class="text-4xl mb-2">✅</div><div class="font-extrabold">Nothing needs attention</div><div class="text-xs theme-text-faint mt-1">All payments have screenshots, are linked to targets, and no duplicates were found.</div></div>';
-      window.openModal('attentionModal');
-    };
+        section('🔁', 'Possible duplicate payments', 'Both payments have the same UTR. Delete the extra one if it was entered twice; tick Resolved if they are different payments.', o.dups,
+          d => row(`<div class="text-[11px] font-extrabold text-rose-600">Same UTR ${escapeHTML(d.b.utr)}</div>${upiLine(d.b)}<div class="text-[11px] theme-text-faint truncate">also: ${escapeHTML(formatShortDate(d.a.date))} • ${escapeHTML(d.a.payeeName || '')} • ${formatINR(d.a.amount)}${d.a.status !== 'OPEN' ? ' (clubbed)' : ''}</div>`,
+            (d.b.status === 'OPEN' ? btn('🗑 Delete this', `window.closeModal('attentionModal');window.deleteUpiEntry('${d.b.id}');setTimeout(window.openAttention,300)`, 'attn-red') : '') + (d.b.status === 'OPEN' ? btn('✏️ Open', `window.closeModal('attentionModal');window.openEditUpiModal('${d.b.id}')`) : '') + tick(d.key))) +
+        section('⏰', `Targets pending ${remindDays()}+ days`, 'Still short of the target. Tap Pay now to add the payment.', o.overdue,
+          t => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(t.name)}</div><div class="text-[11px] theme-text-faint">target ${escapeHTML(formatShortDate(t.date))} • ${t.age} days • <span class="text-rose-600 font-extrabold">${formatINR(t.left)} left</span></div>`,
+            btn('💸 Pay now', `window.closeModal('attentionModal');window.payNowForTarget('${t.id}')`, 'attn-green') + tick(t.key))) +
+        section('🎯', 'Payments not linked to a target', 'These are not counted against any payee. Pick the target in the payment to link it.', o.unassigned,
+          x => row(upiLine(x.u), btn('✏️ Link target', `window.closeModal('attentionModal');window.openEditUpiModal('${x.u.id}')`) + tick(x.key))) +
+        section('📷', 'Transactions without screenshot', 'No screenshot on Google Drive yet. "Saved on this phone" means it will upload automatically.', o.shots,
+          x => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(x.kind === 'UPI' ? (x.e.payeeName || '—') : (x.e.narration || (x.e.type === 'CASH_RETURN' ? 'Cash returned' : 'Payment received')))} • <span class="text-blue-600 num">${formatINR(x.e.amount)}</span></div><div class="text-[11px] theme-text-faint num truncate">${escapeHTML(formatShortDate(x.e.date))}${x.kind === 'UPI' ? ' • UTR ' + escapeHTML(x.e.utr || '—') : ' • ' + escapeHTML(x.e.type === 'CASH_RETURN' ? 'Cash returned' : 'Money received')}</div><div class="text-[11px] mt-0.5">${x.pending ? '<span class="text-amber-600 font-extrabold">☁️ Saved on this phone — not on Drive yet</span>' : '<span class="text-rose-600 font-extrabold">✖ No screenshot</span>'}</div>`,
+            btn('📷 Add screenshot', x.kind === 'UPI' ? `window.closeModal('attentionModal');window.openEditUpiModal('${x.e.id}')` : `window.closeModal('attentionModal');window.switchTab('MAIN');window.pickMainProof('${x.e.id}')`) + tick(x.key)));
+      if (a.done.length) {
+        const label = x => x.key.startsWith('DUP:') ? 'Duplicate check' : x.key.startsWith('TGT:') ? 'Target pending' : x.key.startsWith('UNA:') ? 'Not linked to target' : 'No screenshot';
+        const name = x => x.key.startsWith('DUP:') ? escapeHTML(x.b.payeeName || '') + ' • ' + formatINR(x.b.amount) : x.key.startsWith('TGT:') ? escapeHTML(x.name) : x.key.startsWith('UNA:') ? escapeHTML(x.u.payeeName || '') + ' • ' + formatINR(x.u.amount) : escapeHTML(x.e.payeeName || x.e.narration || '') + ' • ' + formatINR(x.e.amount);
+        html += `<details class="attn-sec"><summary class="attn-head cursor-pointer"><span>✔ Resolved (${a.done.length})</span></summary>${a.done.map(x => row(`<div class="text-[11px] font-extrabold theme-text-faint">${label(x)}</div><div class="text-sm font-bold truncate">${name(x)}</div>`, btn('↩ Undo', `window.attnUntick('${x.key}')`))).join('')}</details>`;
+      }
+      document.getElementById('attnBody').innerHTML = html || '<div class="p-8 text-center"><div class="text-4xl mb-2">✅</div><div class="font-extrabold">Nothing needs attention</div><div class="text-xs theme-text-faint mt-1">Everything is checked.</div></div>';
+      updateAttentionBadge();
+    }
+    window.openAttention = function () { renderAttention(); window.openModal('attentionModal'); };
+    window.attnTick = function (key) { attnSetResolved(key, true); renderAttention(); };
+    window.attnUntick = function (key) { attnSetResolved(key, false); renderAttention(); };
 
     window.shareSummaryWhatsApp = function () {
       const party = getActiveParty();
