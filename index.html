@@ -1799,6 +1799,19 @@ function dailyBackup() {
       document.getElementById('inpUpiAllocateTarget').value = t.id;
     };
 
+    // shown when the payee is known but has no open target: the payment will be kept as an advance on its date
+    window.showPastPayeeNotice = function (past) {
+      const box = document.getElementById('payeeConfirm');
+      if (!box) return;
+      box.innerHTML = `<div class="payee-confirm">
+        <div class="font-extrabold text-sm">💰 Past payee: ${escapeHTML(realName(past.name) || past.name)}</div>
+        <div class="text-xs mt-1 theme-text-muted">No open target right now. This payment will be saved as an <b>advance</b> on the date you enter, and adjusted against this payee's next target.</div>
+        <div class="text-[11px] theme-text-faint mt-1">Last seen: ${escapeHTML(formatShortDate(past.date))}${past.upi ? ' • ' + escapeHTML(past.upi) : ''}</div>
+      </div>`;
+      box.dataset.left = '0';
+      box.dataset.editOld = '';
+      box.classList.remove('hidden');
+    };
     window.autoMatchTargetDropdown = function () {
       const party = getActiveParty();
       const nameVal = (document.getElementById('inpUpiName').value || '').trim().toLowerCase();
@@ -1807,7 +1820,12 @@ function dailyBackup() {
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const paidFor = id => (party.upiHisab || []).filter(u => u.status === 'OPEN' && u.allocatedTargetId === id).reduce((a, u) => a + (Number(u.amount) || 0), 0);
       const match = same.find(t => paidFor(t.id) < (Number(t.targetAmount) || 0)) || same[same.length - 1];
-      if (match) { document.getElementById('inpUpiAllocateTarget').value = match.id; window.showPayeeConfirm(match.id); }
+      if (match) { document.getElementById('inpUpiAllocateTarget').value = match.id; window.showPayeeConfirm(match.id); return; }
+      const past = (nameVal || upiVal) ? pastPayeeOf(party, document.getElementById('inpUpiName').value.trim(), document.getElementById('inpUpiId').value.trim(), '') : null;
+      if (past) {
+        document.getElementById('inpUpiAllocateTarget').value = '';
+        window.showPastPayeeNotice(past);
+      }
     };
 
     // ==================== CLOUD SYNC ====================
@@ -2858,7 +2876,7 @@ function dailyBackup() {
         else seen.set(k, u);
       });
       const overdue = overdueTargets(party).map(o => ({ ...o, key: 'TGT:' + o.id }));
-      const unassigned = ups.filter(u => !u.allocatedTargetId || !liveT.has(u.allocatedTargetId)).map(u => ({ u, key: 'UNA:' + u.id }));
+      const unassigned = ups.filter(u => (!u.allocatedTargetId || !liveT.has(u.allocatedTargetId)) && !isAdvancePayment(party, u)).map(u => ({ u, key: 'UNA:' + u.id }));
       const shots = [];
       upis.forEach(u => { if (!isUploaded(u)) shots.push({ kind: 'UPI', e: u, pending: isPending(u), key: 'SHOT:' + u.id }); });
       (party.mainLedger || []).forEach(m => {
@@ -3143,7 +3161,7 @@ function dailyBackup() {
         const proofCellBtn = hasRealPhoto
           ? proofThumbsHtml([u], 'openUpiProof', '')
           : `<button type="button" onclick="window.openUpiProof('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">Receipt</button>`;
-        const statusChip = u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>';
+        const statusChip = isAdvancePayment(party, u) ? '<span class="chip chip-amber">💰 Advance</span>' : (u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>');
         const allocCtl = u.status === 'OPEN' ? `<select onchange="window.changeUpiAllocation('${u.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold">${targetOptions}</select>` : `<span class="text-xs font-bold theme-text-muted">Batch Settled</span>`;
         const actions = u.status === 'OPEN' ? `<button type="button" onclick="window.openEditUpiModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">Edit / Upload SS</button><button type="button" onclick="window.deleteUpiEntry('${u.id}')" title="Delete this entry" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑 Delete</button>` : '';
         return header + `<div class="surface-row upi-row">
@@ -3797,6 +3815,23 @@ function dailyBackup() {
       const extra = grp ? Math.max(0, grp.allSlots.reduce((a, sl) => a + sl.paid - sl.target, 0)) : 0;
       const orphan = orphanPaymentsOf(party, name, upi).reduce((a, u) => a + (Number(u.amount) || 0), 0);
       return { grp, extra, orphan, total: extra + orphan };
+    }
+    // a payee this party has paid or been targeted before, even if their target is closed (any status)
+    function pastPayeeOf(party, name, upi, excludeId) {
+      const k = payeeKeyParts(name, upi);
+      if (!k.n && !k.d) return null;
+      const hits = [];
+      (party.upiTargets || []).forEach(t => { if (samePayee(k, payeeKeyParts(t.name, t.upiId))) hits.push({ name: t.name, upi: t.upiId, date: t.date }); });
+      (party.upiHisab || []).forEach(u => { if (u.id !== excludeId && samePayee(k, payeeKeyParts(u.payeeName, u.payeeUpi))) hits.push({ name: u.payeeName, upi: u.payeeUpi, date: u.date }); });
+      if (!hits.length) return null;
+      return hits.sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    }
+    // an open payment with no live target, to a payee who was known before: kept as ADVANCE on its date
+    function isAdvancePayment(party, u) {
+      if (u.status !== 'OPEN') return false;
+      const live = new Set((party.upiTargets || []).map(t => t.id));
+      if (u.allocatedTargetId && live.has(u.allocatedTargetId)) return false;
+      return !!pastPayeeOf(party, u.payeeName, u.payeeUpi, u.id);
     }
     window.updateTargetAdvanceHint = function () {
       const el = document.getElementById('targetAdvanceHint');
