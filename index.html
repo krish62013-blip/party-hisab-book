@@ -1934,7 +1934,7 @@ function dailyBackup() {
         form.appendChild(input);
         document.body.appendChild(form);
         form.submit();
-        setTimeout(() => { if (form.parentNode) form.parentNode.removeChild(form); resolve({ ok: true }); }, 1800);
+        setTimeout(() => { if (form.parentNode) form.parentNode.removeChild(form); resolve({ ok: true }); }, 250);
       });
     }
 
@@ -2290,6 +2290,7 @@ function dailyBackup() {
         } catch (e) { resolve(dataUrl); }
       });
     }
+    const DIRECT_UPLOAD_KEY = 'hisab_direct_upload';
     const uploadTries = {};   // entryId -> { n, last, err }
     function noteUploadTry(entryId, err) { if (!entryId) return; const t = uploadTries[entryId] || { n: 0 }; t.n++; t.last = Date.now(); t.err = err || ''; uploadTries[entryId] = t; }
     // returns the Drive link, 'SENT' (sent by the backup route; the link arrives with the next sync), or null
@@ -2300,16 +2301,19 @@ function dailyBackup() {
       let light = compressedDataUrl;
       try { if (compressedDataUrl.length > 200000) light = await shrinkDataUrl(compressedDataUrl, 900, 0.62); } catch (e) {}
       const payload = { action: 'UPLOAD_PROOF', partyName, fileName, base64Data: light, entryId: entryId || '', listName: listName || '' };
+      const directBroken = entryId && safeStorage.getItem(DIRECT_UPLOAD_KEY) === 'no';
       const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const killer = ctrl ? setTimeout(() => ctrl.abort(), 45000) : null;
-      try {
+      const killer = ctrl ? setTimeout(() => ctrl.abort(), safeStorage.getItem(DIRECT_UPLOAD_KEY) === 'yes' ? 20000 : 6000) : null;
+      if (!directBroken) try {
         const resp = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined });
         const json = JSON.parse(await resp.text());
-        if (json && json.ok && json.url) { if (entryId) delete uploadTries[entryId]; return json.url; }
+        if (json && json.ok && json.url) { if (entryId) delete uploadTries[entryId]; safeStorage.setItem(DIRECT_UPLOAD_KEY, 'yes'); return json.url; }
         noteUploadTry(entryId, (json && json.error) || 'Drive did not accept the photo');
         if (json && json.error) return null;   // a real error from the script: do not resend the same way
       } catch (e) {
+        if (navigator.onLine !== false) safeStorage.setItem(DIRECT_UPLOAD_KEY, 'no');   // this device cannot read the reply: use the backup route from now on
       } finally { if (killer) clearTimeout(killer); }
+      if (directBroken && killer) clearTimeout(killer);
       // backup route (same one the Sheet sync uses on phones): the script saves the photo and writes the link in the Sheet
       if (!entryId) return null;
       const prev = uploadTries[entryId];
@@ -2332,13 +2336,16 @@ function dailyBackup() {
         state.parties.forEach(p => ['upiHisab', 'mainLedger'].forEach(list => (p[list] || []).forEach(x => {
           if (x && x.proofImg && /^data:image\/(jpeg|png|webp)/.test(String(x.proofImg))) jobs.push({ p, list, x });
         })));
-        for (const j of jobs.slice(0, 8)) {
-          const data = j.x.proofImg;
-          if (navigator.onLine === false) break;
-          const link = await uploadProofToDriveIfConnected(j.p.name, proofFileName(j.list, j.x), data, j.x.id, j.list);
-          if (link && link !== 'SENT' && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
-          // a failed photo no longer blocks the others: carry on with the next one
-        }
+        const queue = jobs.slice(0, 12);
+        const worker = async () => {
+          while (queue.length && navigator.onLine !== false) {
+            const j = queue.shift();
+            const data = j.x.proofImg;
+            const link = await uploadProofToDriveIfConnected(j.p.name, proofFileName(j.list, j.x), data, j.x.id, j.list);
+            if (link && link !== 'SENT' && j.x.proofImg === data) { j.x.proofImg = link; saveState(); }
+          }
+        };
+        await Promise.all([worker(), worker(), worker()]);   // three at once; one failure does not block the rest
       } finally { pendingUploadsBusy = false; }
     }
     // keep retrying screenshots that have not reached Drive yet (every 20 seconds, only when online)
@@ -2994,7 +3001,7 @@ function dailyBackup() {
               ['Screenshot', status], ['Entry ID', `<span class="num text-[10px]">${escapeHTML(e.id)}</span>`]
             ];
             const grid = pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v === '' || v == null ? '—' : v}</dd>`).join('');
-            const addBtn = attnUploading[e.id] ? '<span class="attn-btn">⏳ Uploading…</span>' : btn(x.pending ? '📷 Change screenshot' : '📷 Add screenshot', `window.pickProofFor('${isUpi ? 'upiHisab' : 'mainLedger'}','${e.id}')`);
+            const addBtn = attnUploading[e.id] ? '<span class="attn-btn attn-green">✓ Attached — sending…</span>' : btn(x.pending ? '📷 Change screenshot' : '📷 Add screenshot', `window.pickProofFor('${isUpi ? 'upiHisab' : 'mainLedger'}','${e.id}')`);
             return `<div class="attn-card"><div class="attn-title">${escapeHTML(title)} • <span class="text-blue-600 num">${formatINR(e.amount)}</span></div><div class="text-[12px] mt-1">${status}</div><dl class="attn-kv">${grid}</dl><div class="attn-actions">${addBtn}${tick(x.key)}</div></div>`;
           });
       if (a.done.length) {
@@ -3020,19 +3027,18 @@ function dailyBackup() {
           const party = getActiveParty();
           const entry = (party[list] || []).find(x => x.id === id);
           if (!entry) return;
-          showToast('Preparing screenshot…');
-          const img = await compressImageFile(file, 900, 0.62);
+          const img = await compressImageFile(file, 800, 0.6);
           if (!img) { showToast('Could not read this photo'); return; }
           entry.proofImg = img;
           saveState();
           try { renderWorkspace(); } catch (e) {}
           attnUploading[id] = true;
           try { renderAttention(); } catch (e) {}
-          showToast('Uploading to Google Drive…');
+          showToast('Screenshot attached ✓ — sending to Drive in the background');
           const link = await uploadProofToDriveIfConnected(party.name, proofFileName(list, entry), img, id, list);
           delete attnUploading[id];
           if (link && link !== 'SENT' && entry.proofImg === img) { entry.proofImg = link; saveState(); showToast('Screenshot saved to Google Drive ✓'); }
-          else if (link === 'SENT') showToast(gasVersion && gasVersion < 7 ? 'Sent — but update the Apps Script to version 7 so the link comes back' : 'Screenshot sent to Google Drive ✓');
+          else if (link === 'SENT') { if (gasVersion && gasVersion < 7) showToast('Sent — but update the Apps Script to version 7 so the link comes back'); }
           else showToast('Upload failed — kept on this phone, will retry');
           try { renderWorkspace(); } catch (e) {}
           try { renderAttention(); } catch (e) {}
