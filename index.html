@@ -2963,7 +2963,8 @@ function dailyBackup() {
       const btn = (label, js, cls) => `<button type="button" onclick="${js}" class="attn-btn ${cls || ''}">${label}</button>`;
       const tick = key => btn('✔ Resolved', `window.attnTick('${key}')`, 'attn-green');
       const section = (icon, title, help, items, html, limit) => items.length ? `<div class="attn-sec"><div class="attn-head"><span>${icon} ${title} <span class="attn-n">${items.length}</span></span></div><div class="text-[11px] theme-text-faint mb-1.5">${help}</div>${items.slice(0, limit || 60).map(html).join('')}${items.length > (limit || 60) ? `<div class="text-[11px] theme-text-faint text-center mt-1">…and ${items.length - (limit || 60)} more</div>` : ''}</div>` : '';
-      let html =
+      let html = (gasVersion && gasVersion < 7) ? `<div class="attn-sec" style="border-color:#f59e0b"><div class="attn-head"><span>⚠️ Apps Script needs updating</span></div><div class="text-[12px]">Your Google Apps Script is version ${gasVersion}. Screenshots from this phone can't reach Drive until you paste the new Code.gs and deploy it as a <b>New version</b>.</div></div>` : '';
+      html +=
         section('🔁', 'Possible duplicate payments', 'Both payments have the same UTR. Delete the extra one if it was entered twice; tick Resolved if they are different payments.', o.dups,
           d => row(`<div class="text-[11px] font-extrabold text-rose-600">Same UTR ${escapeHTML(d.b.utr)}</div>${upiLine(d.b)}<div class="text-[11px] theme-text-faint">also: ${escapeHTML(formatShortDate(d.a.date))} • ${escapeHTML(d.a.payeeName || '')} • ${formatINR(d.a.amount)}${d.a.status !== 'OPEN' ? ' (clubbed)' : ''}</div>`,
             (d.b.status === 'OPEN' ? btn('🗑 Delete this', `window.closeModal('attentionModal');window.deleteUpiEntry('${d.b.id}');setTimeout(window.openAttention,300)`, 'attn-red') : '') + (d.b.status === 'OPEN' ? btn('✏️ Open', `window.closeModal('attentionModal');window.openEditUpiModal('${d.b.id}')`) : '') + tick(d.key))) +
@@ -2993,7 +2994,7 @@ function dailyBackup() {
               ['Screenshot', status], ['Entry ID', `<span class="num text-[10px]">${escapeHTML(e.id)}</span>`]
             ];
             const grid = pairs.map(([k, v]) => `<dt>${k}</dt><dd>${v === '' || v == null ? '—' : v}</dd>`).join('');
-            const addBtn = btn('📷 Add screenshot', isUpi ? `window.closeModal('attentionModal');window.openEditUpiModal('${e.id}')` : `window.closeModal('attentionModal');window.switchTab('MAIN');window.pickMainProof('${e.id}')`);
+            const addBtn = attnUploading[e.id] ? '<span class="attn-btn">⏳ Uploading…</span>' : btn(x.pending ? '📷 Change screenshot' : '📷 Add screenshot', `window.pickProofFor('${isUpi ? 'upiHisab' : 'mainLedger'}','${e.id}')`);
             return `<div class="attn-card"><div class="attn-title">${escapeHTML(title)} • <span class="text-blue-600 num">${formatINR(e.amount)}</span></div><div class="text-[12px] mt-1">${status}</div><dl class="attn-kv">${grid}</dl><div class="attn-actions">${addBtn}${tick(x.key)}</div></div>`;
           });
       if (a.done.length) {
@@ -3004,6 +3005,50 @@ function dailyBackup() {
       document.getElementById('attnBody').innerHTML = html || '<div class="p-8 text-center"><div class="text-4xl mb-2">✅</div><div class="font-extrabold">Nothing needs attention</div><div class="text-xs theme-text-faint mt-1">Everything is checked.</div></div>';
       updateAttentionBadge();
     }
+    // pick a photo for one entry and send it to Drive straight away (no form, no screenshot reading)
+    window.pickProofFor = function (listName, entryId) {
+      let picker = document.getElementById('attnProofPicker');
+      if (!picker) {
+        picker = document.createElement('input');
+        picker.type = 'file'; picker.accept = 'image/*'; picker.id = 'attnProofPicker'; picker.style.display = 'none';
+        document.body.appendChild(picker);
+        picker.addEventListener('change', async function () {
+          const file = picker.files && picker.files[0];
+          const list = picker.dataset.list, id = picker.dataset.entryId;
+          picker.value = '';
+          if (!file || !id) return;
+          const party = getActiveParty();
+          const entry = (party[list] || []).find(x => x.id === id);
+          if (!entry) return;
+          showToast('Preparing screenshot…');
+          const img = await compressImageFile(file, 900, 0.62);
+          if (!img) { showToast('Could not read this photo'); return; }
+          entry.proofImg = img;
+          saveState();
+          try { renderWorkspace(); } catch (e) {}
+          attnUploading[id] = true;
+          try { renderAttention(); } catch (e) {}
+          showToast('Uploading to Google Drive…');
+          const link = await uploadProofToDriveIfConnected(party.name, proofFileName(list, entry), img, id, list);
+          delete attnUploading[id];
+          if (link && link !== 'SENT' && entry.proofImg === img) { entry.proofImg = link; saveState(); showToast('Screenshot saved to Google Drive ✓'); }
+          else if (link === 'SENT') showToast(gasVersion && gasVersion < 7 ? 'Sent — but update the Apps Script to version 7 so the link comes back' : 'Screenshot sent to Google Drive ✓');
+          else showToast('Upload failed — kept on this phone, will retry');
+          try { renderWorkspace(); } catch (e) {}
+          try { renderAttention(); } catch (e) {}
+        });
+      }
+      picker.dataset.list = listName;
+      picker.dataset.entryId = entryId;
+      picker.click();
+    };
+    const attnUploading = {};
+    // which Apps Script version is deployed (v7+ is needed for uploads from phones)
+    let gasVersion = 0;
+    async function checkGasVersion() {
+      try { const j = await jsonpRequest(getGasWebAppUrl(), 'PING'); gasVersion = Number(j && j.version) || 0; } catch (e) {}
+      return gasVersion;
+    }
     window.uploadAllNow = async function () {
       showToast('Uploading screenshots to Google Drive…');
       Object.keys(uploadTries).forEach(k => { if (uploadTries[k]) uploadTries[k].sent = 0; });
@@ -3011,7 +3056,7 @@ function dailyBackup() {
       try { renderAttention(); } catch (e) {}
       setTimeout(() => { try { window.syncNow(false); } catch (e) {} }, 8000);
     };
-    window.openAttention = function () { renderAttention(); window.openModal('attentionModal'); };
+    window.openAttention = function () { renderAttention(); window.openModal('attentionModal'); checkGasVersion().then(() => { try { renderAttention(); } catch (e) {} }); uploadPendingProofs().catch(() => {}); };
     window.attnTick = function (key) { attnSetResolved(key, true); renderAttention(); };
     window.attnUntick = function (key) { attnSetResolved(key, false); renderAttention(); };
 
@@ -3740,6 +3785,7 @@ function dailyBackup() {
       const file = input && input.files && input.files[0];
       const st = document.getElementById('ocrStatus');
       if (!file || !st) return;
+      if (document.getElementById('editUpiEntryId').value) { st.className = 'ocr-status ocr-ok'; st.textContent = '✓ Screenshot attached — press Save'; return; }
       st.className = 'ocr-status ocr-busy';
       st.textContent = '🔍 Reading screenshot… (first time takes a little longer)';
       try {
