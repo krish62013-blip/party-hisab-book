@@ -2893,9 +2893,26 @@ function dailyBackup() {
             btn('💸 Pay now', `window.closeModal('attentionModal');window.payNowForTarget('${t.id}')`, 'attn-green') + tick(t.key))) +
         section('🎯', 'Payments not linked to a target', 'These are not counted against any payee. Pick the target in the payment to link it.', o.unassigned,
           x => row(upiLine(x.u), btn('✏️ Link target', `window.closeModal('attentionModal');window.openEditUpiModal('${x.u.id}')`) + tick(x.key))) +
-        section('📷', 'Transactions without screenshot', 'No screenshot on Google Drive yet. "Saved on this phone" means it will upload automatically.', o.shots,
-          x => row(`<div class="text-sm font-extrabold truncate">${escapeHTML(x.kind === 'UPI' ? (x.e.payeeName || '—') : (x.e.narration || (x.e.type === 'CASH_RETURN' ? 'Cash returned' : 'Payment received')))} • <span class="text-blue-600 num">${formatINR(x.e.amount)}</span></div><div class="text-[11px] theme-text-faint num truncate">${escapeHTML(formatShortDate(x.e.date))}${x.kind === 'UPI' ? ' • UTR ' + escapeHTML(x.e.utr || '—') : ' • ' + escapeHTML(x.e.type === 'CASH_RETURN' ? 'Cash returned' : 'Money received')}</div><div class="text-[11px] mt-0.5">${x.pending ? '<span class="text-amber-600 font-extrabold">☁️ Saved on this phone — not on Drive yet</span>' : '<span class="text-rose-600 font-extrabold">✖ No screenshot</span>'}</div>`,
-            btn('📷 Add screenshot', x.kind === 'UPI' ? `window.closeModal('attentionModal');window.openEditUpiModal('${x.e.id}')` : `window.closeModal('attentionModal');window.switchTab('MAIN');window.pickMainProof('${x.e.id}')`) + tick(x.key)));
+        section('📷', 'Transactions without screenshot', 'No screenshot on Google Drive yet. Tap "Show details" to see everything about each one. "Saved on this phone" means it will upload automatically.', o.shots,
+          x => {
+            const e = x.e, isUpi = x.kind === 'UPI';
+            const title = isUpi ? (e.payeeName || '—') : (e.narration || (e.type === 'CASH_RETURN' ? 'Cash returned' : 'Payment received'));
+            const status = x.pending ? '<span class="text-amber-600 font-extrabold">☁️ Saved on this phone — not on Drive yet</span>' : '<span class="text-rose-600 font-extrabold">✖ No screenshot</span>';
+            const tgtName = id => { const t = (party.upiTargets || []).find(q => q.id === id); return t ? escapeHTML(getTargetDisplayName(t)) + ' (target ' + escapeHTML(formatShortDate(t.date)) + ')' : (id ? 'Target not found' : 'Not linked'); };
+            const pairs = isUpi ? [
+              ['Date', escapeHTML(formatShortDate(e.date))], ['Paid to', escapeHTML(e.payeeName || '')], ['UPI / mobile', escapeHTML(e.payeeUpi || '')],
+              ['Amount', `<span class="num">${formatINR(e.amount)}</span>`], ['Target', tgtName(e.allocatedTargetId)], ['App', escapeHTML(e.appMode || '')],
+              ['UTR', `<span class="num">${escapeHTML(e.utr || '')}</span>`], ['Status', escapeHTML(e.status || '')], ['Batch', escapeHTML(e.batchId || '')],
+              ['Note', escapeHTML(e.note || '')], ['Screenshot', status], ['Entry ID', `<span class="num text-[10px]">${escapeHTML(e.id)}</span>`]
+            ] : [
+              ['Date', escapeHTML(formatShortDate(e.date))], ['Type', escapeHTML(e.type === 'CASH_RETURN' ? 'Cash returned' : 'Money received')], ['Amount', `<span class="num">${formatINR(e.amount)}</span>`],
+              ['Bank / cash', escapeHTML(e.bankDetails || '')], ['Narration', escapeHTML(e.narration || '')], ['Batch', escapeHTML(e.batchId || '')],
+              ['Screenshot', status], ['Entry ID', `<span class="num text-[10px]">${escapeHTML(e.id)}</span>`]
+            ];
+            const grid = pairs.map(([k, v]) => `<div class="theme-text-faint font-bold">${k}</div><div class="font-semibold break-words min-w-0">${v === '' || v == null ? '—' : v}</div>`).join('');
+            const addBtn = btn('📷 Add screenshot', isUpi ? `window.closeModal('attentionModal');window.openEditUpiModal('${e.id}')` : `window.closeModal('attentionModal');window.switchTab('MAIN');window.pickMainProof('${e.id}')`);
+            return `<div class="attn-row"><div class="min-w-0 flex-1"><div class="text-sm font-extrabold truncate">${escapeHTML(title)} • <span class="text-blue-600 num">${formatINR(e.amount)}</span></div><div class="text-[11px] mt-0.5">${status}</div><details class="mt-1.5"><summary class="text-[12px] font-extrabold text-indigo-600 cursor-pointer">Show details</summary><div class="grid gap-x-3 gap-y-1.5 text-[12px] mt-2" style="grid-template-columns:auto 1fr;">${grid}</div></details></div><div class="flex gap-1.5 shrink-0 flex-wrap justify-end">${addBtn}${tick(x.key)}</div></div>`;
+          });
       if (a.done.length) {
         const label = x => x.key.startsWith('DUP:') ? 'Duplicate check' : x.key.startsWith('TGT:') ? 'Target pending' : x.key.startsWith('UNA:') ? 'Not linked to target' : 'No screenshot';
         const name = x => x.key.startsWith('DUP:') ? escapeHTML(x.b.payeeName || '') + ' • ' + formatINR(x.b.amount) : x.key.startsWith('TGT:') ? escapeHTML(x.name) : x.key.startsWith('UNA:') ? escapeHTML(x.u.payeeName || '') + ' • ' + formatINR(x.u.amount) : escapeHTML(x.e.payeeName || x.e.narration || '') + ' • ' + formatINR(x.e.amount);
