@@ -191,6 +191,12 @@
     .attn-btn { padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(79,70,229,0.4); background: rgba(79,70,229,0.08); color: #4338ca; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
     .attn-red { border-color: rgba(225,29,72,0.45); background: rgba(225,29,72,0.08); color: #be123c; }
     .attn-green { border-color: rgba(5,150,105,0.45); background: rgba(5,150,105,0.1); color: #047857; }
+    .adv-box { border: 1px solid rgba(245,158,11,0.5); background: rgba(245,158,11,0.07); border-radius: 16px; padding: 12px 14px; }
+    .adv-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 0; border-top: 1px dashed rgba(148,163,184,0.4); margin-top: 8px; }
+    .adv-seg { display: inline-flex; border: 1px solid rgba(148,163,184,0.5); border-radius: 12px; overflow: hidden; }
+    .adv-seg button { padding: 7px 11px; font-size: 12px; font-weight: 800; cursor: pointer; background: transparent; }
+    .adv-seg button.on-final { background: #059669; color: #fff; }
+    .adv-seg button.on-carry { background: #7c3aed; color: #fff; }
     .attn-card { border: 1px solid rgba(148,163,184,0.35); border-radius: 16px; padding: 12px 14px; margin-top: 8px; }
     .attn-title { font-size: 15px; font-weight: 900; line-height: 1.3; word-break: break-word; }
     .attn-kv { display: grid; grid-template-columns: minmax(104px, 36%) 1fr; gap: 6px 14px; margin: 10px 0; font-size: 13px; line-height: 1.35; }
@@ -855,6 +861,7 @@
           <textarea id="finNarration" rows="2" class="w-full px-3.5 py-2 rounded-xl border text-xs sm:text-sm font-semibold"></textarea>
         </div>
         <div id="finTargetsInfo" class="text-xs font-bold theme-text-main px-1"></div>
+        <div id="finAdvanceList"></div>
         <label class="flex items-start gap-2.5 p-3 rounded-xl surface-subtle border cursor-pointer">
           <input type="checkbox" id="chkFinCloseTargets" checked class="w-4 h-4 mt-0.5 text-emerald-600 rounded">
           <span class="text-xs font-bold theme-text-main">Also finalize the targets of this period<br><span class="theme-text-faint font-semibold">Fully paid targets are closed. If a payee is still short, only the pending balance stays as a new target (carried forward).</span></span>
@@ -1858,7 +1865,7 @@ function dailyBackup() {
       const upiVal = (document.getElementById('inpUpiId').value || '').trim().toLowerCase();
       const same = (party.upiTargets || []).filter(t => (nameVal && String(t.name || '').toLowerCase() === nameVal) || (upiVal && String(t.upiId || '').toLowerCase() === upiVal))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
-      const paidFor = id => (party.upiHisab || []).filter(u => u.status === 'OPEN' && u.allocatedTargetId === id).reduce((a, u) => a + (Number(u.amount) || 0), 0);
+      const paidFor = id => (party.upiHisab || []).filter(u => (u.status === 'OPEN' || isAdvCredit(u)) && u.allocatedTargetId === id).reduce((a, u) => a + (Number(u.amount) || 0), 0);
       const match = same.find(t => paidFor(t.id) < (Number(t.targetAmount) || 0)) || same[same.length - 1];
       if (match) { document.getElementById('inpUpiAllocateTarget').value = match.id; window.showPayeeConfirm(match.id); return; }
       const past = (nameVal || upiVal) ? pastPayeeOf(party, document.getElementById('inpUpiName').value.trim(), document.getElementById('inpUpiId').value.trim(), '') : null;
@@ -3277,7 +3284,7 @@ function dailyBackup() {
         const proofCellBtn = hasRealPhoto
           ? proofThumbsHtml([u], 'openUpiProof', '')
           : `<button type="button" onclick="window.openUpiProof('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-extrabold cursor-pointer">Receipt</button>`;
-        const statusChip = isAdvancePayment(party, u) ? '<span class="chip chip-amber">💰 Advance</span>' : (u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>');
+        const statusChip = isAdvCredit(u) ? '<span class="chip chip-purple">💰 Advance (finalized)</span>' : isAdvancePayment(party, u) ? '<span class="chip chip-amber">💰 Advance</span>' : (u.status === 'OPEN' ? '<span class="chip chip-amber">Open</span>' : '<span class="chip chip-emerald">Clubbed</span>');
         const allocCtl = u.status === 'OPEN' ? `<select onchange="window.changeUpiAllocation('${u.id}', this.value)" class="w-full px-2.5 py-1.5 rounded-xl border text-xs font-bold">${targetOptions}</select>` : `<span class="text-xs font-bold theme-text-muted">Batch Settled</span>`;
         const actions = u.status === 'OPEN' ? `<button type="button" onclick="window.openEditUpiModal('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold cursor-pointer">Edit / Upload SS</button><button type="button" onclick="window.deleteUpiEntry('${u.id}')" title="Delete this entry" class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold cursor-pointer">🗑 Delete</button>` : '';
         return header + `<div class="surface-row upi-row">
@@ -3346,7 +3353,7 @@ function dailyBackup() {
         }
       }
       const idSet = new Set(ids);
-      const linked = (party.upiHisab || []).filter(u => u.status === 'OPEN' && idSet.has(u.allocatedTargetId));
+      const linked = (party.upiHisab || []).filter(u => (u.status === 'OPEN' || isAdvCredit(u)) && idSet.has(u.allocatedTargetId));
       const name = (grp && grp.name) || tranches[0].name;
       const total = tranches.filter(t => idSet.has(t.id)).reduce((s, t) => s + (Number(t.targetAmount) || 0), 0);
       if (!confirm(`Delete target for ${name} (${formatINR(total)})?` + (linked.length ? `\n\n${linked.length} UPI payment(s) linked to it will stay saved and become "Unassigned" (or move to this payee's other date).` : ''))) return;
@@ -3425,7 +3432,7 @@ function dailyBackup() {
       return 'n:' + String(t.name || '').trim().toLowerCase() + '__' + u;
     }
     function computeTargetReconciliation(party, range) {
-      const openEntries = (party.upiHisab || []).filter(u => u.status === 'OPEN');
+      const openEntries = (party.upiHisab || []).filter(u => u.status === 'OPEN' || isAdvCredit(u));
       const targets = (party.upiTargets || []).filter(t => t.status !== 'FINALIZED' && !t.batchId);
       const groupMap = new Map();
       targets.forEach(t => {
@@ -3920,10 +3927,13 @@ function dailyBackup() {
       return !!a.n && a.n === b.n;
     }
     // open payments of this payee that are not linked to any live target (e.g. surplus carried forward)
+    // an advance that was finalized in a batch but still counts toward the payee's next target
+    const ADV_MARK = /\[Advance finalized in ([^\]]+)\]/;
+    function isAdvCredit(u) { return u && u.status === 'CLUBBED' && ADV_MARK.test(String(u.note || '')); }
     function orphanPaymentsOf(party, name, upi) {
       const live = new Set((party.upiTargets || []).map(t => t.id));
       const k = payeeKeyParts(name, upi);
-      return (party.upiHisab || []).filter(u => u.status === 'OPEN' && (!u.allocatedTargetId || !live.has(u.allocatedTargetId)) && samePayee(k, payeeKeyParts(u.payeeName, u.payeeUpi)));
+      return (party.upiHisab || []).filter(u => (u.status === 'OPEN' || isAdvCredit(u)) && (!u.allocatedTargetId || !live.has(u.allocatedTargetId)) && samePayee(k, payeeKeyParts(u.payeeName, u.payeeUpi)));
     }
     function payeeAdvance(party, name, upi) {
       const k = payeeKeyParts(name, upi);
@@ -4004,17 +4014,23 @@ function dailyBackup() {
     window.openFinalizeModal = function (range) {
       const party = getActiveParty();
       const openList = (party.upiHisab || []).filter(u => u.status === 'OPEN');
-      if (openList.length === 0) { showToast('No open UPI entries to finalize'); return; }
-      const dates = openList.map(u => u.date).sort();
+      const liveTargets = (party.upiTargets || []);
+      if (openList.length === 0 && liveTargets.length === 0) { showToast('No open UPI entries to finalize'); return; }
+      const dates = [...openList.map(u => u.date), ...(openList.length ? [] : liveTargets.map(t => t.date))].filter(Boolean).sort();
       document.getElementById('finFromDate').value = (range && range.from) || dates[0];
       document.getElementById('finToDate').value = (range && range.to) || dates[dates.length - 1];
       document.getElementById('finTargetSelect').innerHTML = [
         `<option value="ALL">All Open UPI Payouts (${openList.length})</option>`,
         ...computeTargetReconciliation(party).map(r => `<option value="${r.id}">Only Target: ${escapeHTML(r.name)}${r.isMultiDate ? ' (' + r.tranches.length + ' dates)' : ''}</option>`)
       ].join('');
+      finAdvChoice = {};
       window.previewFinalizeBatch();
       window.openModal('finalizeModal');
     };
+    // advance payments (no open target): you choose to finalize them now or carry them forward
+    let finAdvChoice = {};
+    window.setFinAdv = function (id, v) { if (id === '*') finAdvChoice['*'] = v; else finAdvChoice[id] = v; if (id === '*') Object.keys(finAdvChoice).forEach(k => { if (k !== '*') delete finAdvChoice[k]; }); window.previewFinalizeBatch(); };
+    function finAdvIsFinal(id) { return (finAdvChoice[id] || finAdvChoice['*'] || 'carry') === 'final'; }
 
     function finalizeSelection(party) {
       const fromD = document.getElementById('finFromDate').value;
@@ -4038,12 +4054,22 @@ function dailyBackup() {
       // unassigned / direct payments are taken by their payment date
       const anyGroup = new Set();
       computeTargetReconciliation(party).forEach(r => r.allSlots.forEach(sl => sl.items.forEach(it => anyGroup.add(it.u.id))));
+      const liveT = new Set((party.upiTargets || []).map(t => t.id));
+      const advances = [];
       if (tgtFilter === 'ALL') (party.upiHisab || []).forEach(u => {
-        if (u.status === 'OPEN' && !anyGroup.has(u.id) && inRange(u.date, fromD, toD)) parts.set(u.id, Number(u.amount) || 0);
+        if (u.status !== 'OPEN' || !inRange(u.date, fromD, toD)) return;
+        const unlinked = !u.allocatedTargetId || !liveT.has(u.allocatedTargetId);
+        if (unlinked && (anyGroup.has(u.id) || isAdvancePayment(party, u))) {
+          // advance to a payee without an open target: your choice decides
+          advances.push(u);
+          if (finAdvIsFinal(u.id)) parts.set(u.id, Number(u.amount) || 0); else parts.delete(u.id);
+          return;
+        }
+        if (!anyGroup.has(u.id)) parts.set(u.id, Number(u.amount) || 0);
       });
       const selected = (party.upiHisab || []).filter(u => u.status === 'OPEN' && (parts.get(u.id) || 0) > 0.0001);
       const total = selected.reduce((a, u) => a + parts.get(u.id), 0);
-      return { fromD, toD, tgtFilter, groups, selected, parts, total, surplusKept };
+      return { fromD, toD, tgtFilter, groups, selected, parts, total, surplusKept, advances };
     }
 
     window.previewFinalizeBatch = function () {
@@ -4060,6 +4086,22 @@ function dailyBackup() {
         ? `<strong>${sel.groups.length} target payee${sel.groups.length > 1 ? 's' : ''}</strong> in this period${pend.length ? ` • <span class="text-rose-600">${pend.length} still pending (${formatINR(pend.reduce((s, r) => s + Math.abs(r.diff), 0))})</span>` : ' • all fully paid ✓'}`
         : 'No target payees in this period';
       if (tInfo && sel.surplusKept > 0.5) tInfo.innerHTML += `<div class="mt-1 text-amber-600">💰 ${formatINR(sel.surplusKept)} surplus (extra paid) stays open as advance — it will be adjusted against the next target of the same payee</div>`;
+      const advEl = document.getElementById('finAdvanceList');
+      if (advEl) {
+        const adv = sel.advances || [];
+        if (!adv.length) advEl.innerHTML = '';
+        else {
+          const nFin = adv.filter(u => finAdvIsFinal(u.id));
+          const seg = (u) => { const f = finAdvIsFinal(u.id); return `<div class="adv-seg"><button type="button" onclick="window.setFinAdv('${u.id}','final')" class="${f ? 'on-final' : ''}">✔ Finalize now</button><button type="button" onclick="window.setFinAdv('${u.id}','carry')" class="${f ? '' : 'on-carry'}">↪ Carry forward</button></div>`; };
+          advEl.innerHTML = `<div class="adv-box">
+            <div class="flex items-center justify-between gap-2 flex-wrap"><div class="font-extrabold text-sm">💰 Advance payments (${adv.length})</div>
+              <div class="flex gap-1.5"><button type="button" onclick="window.setFinAdv('*','final')" class="attn-btn attn-green">Finalize all</button><button type="button" onclick="window.setFinAdv('*','carry')" class="attn-btn">Carry all forward</button></div></div>
+            <div class="text-[12px] theme-text-faint mt-1">Paid to payees with no open target. <b>Finalize now</b> closes it in this batch and still counts it first when the payee's next target is added (you'll only see the rest to pay). <b>Carry forward</b> keeps it open as advance.</div>
+            ${adv.map(u => `<div class="adv-row"><div class="min-w-0"><div class="font-extrabold text-[14px]">${escapeHTML(payeeNameOf(u, party))} • <span class="text-blue-600 num">${formatINR(u.amount)}</span></div><div class="text-[12px] theme-text-faint num">${escapeHTML(formatShortDate(u.date))} • UTR ${escapeHTML(u.utr || '—')}${u.payeeUpi ? ' • ' + escapeHTML(u.payeeUpi) : ''}</div></div>${seg(u)}</div>`).join('')}
+            <div class="text-[12px] font-extrabold mt-2">${nFin.length} to finalize (${formatINR(nFin.reduce((a, u) => a + (Number(u.amount) || 0), 0))}) • ${adv.length - nFin.length} carried forward (${formatINR(adv.filter(u => !finAdvIsFinal(u.id)).reduce((a, u) => a + (Number(u.amount) || 0), 0))})</div>
+          </div>`;
+        }
+      }
       document.getElementById('finAmountText').textContent = formatINR(total);
       document.getElementById('finNarration').value = `Payment hisab from ${formatShortDate(fromD)} to ${formatShortDate(toD)} (${selected.length} UPI payouts)`;
     };
@@ -4074,7 +4116,7 @@ function dailyBackup() {
       const closeTargets = document.getElementById('chkFinCloseTargets') ? document.getElementById('chkFinCloseTargets').checked : false;
       const sel = finalizeSelection(party);
       const selected = sel.selected;
-      if (selected.length === 0) { showToast('No matching open entries'); return; }
+      if (selected.length === 0 && !(closeTargets && sel.groups.length)) { showToast('No matching open entries'); return; }
       const total = sel.total;
       let n = (party.finalizedBatches || []).length + 1;
       while ((party.finalizedBatches || []).some(b => b.id === 'BATCH-' + String(n).padStart(2, '0'))) n++;
@@ -4090,6 +4132,7 @@ function dailyBackup() {
           u.amount = Math.round(part * 100) / 100;
           u.note = (u.note ? u.note + ' • ' : '') + `Part of ${formatINR(amt)} payment`;
         }
+        if ((sel.advances || []).some(a => a.id === u.id)) u.note = (u.note ? u.note + ' • ' : '') + `[Advance finalized in ${batchId}]`;
         u.status = 'CLUBBED'; u.batchId = batchId;
       });
       if (closeTargets && sel.groups.length) {
@@ -4108,10 +4151,42 @@ function dailyBackup() {
             u.allocatedTargetId = c ? c.id : (other ? other.id : null);
           }
         });
+        // finalized advances counted against the targets closed now: use only what the targets needed,
+        // and keep any balance as advance credit for the payee's next target (in any later batch)
+        const advUsed = new Map();
+        sel.groups.forEach(r => r.slots.forEach(sl => {
+          if (!closeIds.has(sl.t.id)) return;
+          let room = sl.target;
+          sl.items.forEach(it => {
+            const take = Math.max(0, Math.min(it.part, room));
+            room -= take;
+            if (isAdvCredit(it.u)) advUsed.set(it.u.id, (advUsed.get(it.u.id) || 0) + take);
+          });
+        }));
+        const advRest = [];
+        party.upiHisab.forEach(u => {
+          if (!isAdvCredit(u) || !closeIds.has(u.allocatedTargetId)) return;
+          const amt = Number(u.amount) || 0;
+          const used = Math.min(amt, advUsed.get(u.id) || 0);
+          const left = Math.round((amt - used) * 100) / 100;
+          const origin = (String(u.note || '').match(ADV_MARK) || [])[1] || u.batchId;
+          if (left <= 0.5) {
+            u.note = String(u.note || '').replace(ADV_MARK, `[Advance from ${origin} used against target in ${batchId}]`);
+          } else if (used <= 0.5) {
+            u.allocatedTargetId = null;   // nothing used: whole advance waits for the next target
+          } else {
+            // split the advance: the used part closes, the balance stays as advance credit
+            u.amount = Math.round(used * 100) / 100;
+            u.note = String(u.note || '').replace(ADV_MARK, `[Advance from ${origin} used against target in ${batchId}]`) + ` • ${formatINR(used)} of ${formatINR(amt)} used`;
+            advRest.push({ ...u, id: u.id + '-A' + Date.now().toString(36) + advRest.length, amount: left, allocatedTargetId: null,
+              note: `[Advance finalized in ${origin}] • ${formatINR(left)} balance of ${formatINR(amt)} advance, kept after ${batchId}` });
+          }
+        });
+        party.upiHisab.push(...advRest);
         party.upiTargets = (party.upiTargets || []).filter(t => !closeIds.has(t.id)).concat(carry);
       }
       party.finalizedBatches.push({ id: batchId, date: toD, fromDate: fromD, toDate: toD, narration, totalAmount: total, entryCount: selected.length, targetSnapshot });
-      party.mainLedger.push({ id: 'M-' + Date.now(), date: toD, type: 'UPI_CLUB', amount: total, bankDetails: `UPI Batch (${formatShortDate(fromD)} – ${formatShortDate(toD)})`, narration, batchId, settlementId: null, proofImg: null });
+      if (total > 0.5) party.mainLedger.push({ id: 'M-' + Date.now(), date: toD, type: 'UPI_CLUB', amount: total, bankDetails: `UPI Batch (${formatShortDate(fromD)} – ${formatShortDate(toD)})`, narration, batchId, settlementId: null, proofImg: null });
       saveState();
       window.closeModal('finalizeModal');
       renderWorkspace();
