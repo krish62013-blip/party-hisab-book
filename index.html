@@ -2668,6 +2668,8 @@ function dailyBackup() {
         const cutsAtom = p => edges.some(([t, b]) => t < p - 2 && b > p + 2);
         const okBreak = p => !cutsAtom(p) && !noBreak.some(([a, b]) => p >= a && p <= b);
         const candidates = [...new Set(edges.map(e => Math.round(e[1])).concat(keeps.map(k => Math.round(k[0]))))].sort((x, y) => x - y);
+        // sections marked data-pdf-newpage always start on a new page
+        const forced = [...root.querySelectorAll('[data-pdf-newpage]')].map(el => Math.round(rel(el)[0]) - 2).filter(y => y > 20).sort((x, y) => x - y);
         const slices = [];
         let start = 0;
         while (start < totalH - 2) {
@@ -2689,6 +2691,8 @@ function dailyBackup() {
             if (!best) for (const p of candidates) { if (p > start + 60 && p <= end && !cutsAtom(p)) best = p; }
             if (best) end = best;
           }
+          const fp = forced.find(f => f > start + 20 && f < end - 2);
+          if (fp) end = fp;
           slices.push([start, end, tbl ? { y0: tbl.top, y1: tbl.hb } : null]);
           start = end;
           // stop when nothing but empty margin is left
@@ -4821,12 +4825,117 @@ function dailyBackup() {
       renderUpiFinalizedBatchPDF(target, customMsg, attach);
     };
 
+    // Finalized batch: one ledger per payee — targets and payments in date order, running balance, and that payee's screenshots
+    function batchPayeeLedgersHtml(party, entries, batchObj, withShots) {
+      const snap = Array.isArray(batchObj.targetSnapshot) ? batchObj.targetSnapshot : [];
+      const proofIdx = new Map((window.__stmtProofs || []).map(p => [p.uid, p]));
+      const payees = [];
+      const findPayee = (name, upi, tid) => {
+        const k = payeeKeyParts(name, upi);
+        return payees.find(g => (tid && g.tids.has(tid)) || samePayee(g.key, k));
+      };
+      snap.forEach(t => {
+        let g = findPayee(t.name, t.upiId, null);
+        if (!g) { g = { key: payeeKeyParts(t.name, t.upiId), name: realName(t.name) || t.name, upi: t.upiId || '', tids: new Set(), targets: [], pays: [], seen: new Set() }; payees.push(g); }
+        (t.tids || [t.targetId]).forEach(id => id && g.tids.add(id));
+        (t.dates || []).forEach(d => g.targets.push({ date: d.date, amount: Number(d.amount) || 0 }));
+      });
+      entries.forEach(u => {
+        let g = findPayee(u.payeeName, u.payeeUpi, u.allocatedTargetId);
+        if (!g) { g = { key: payeeKeyParts(u.payeeName, u.payeeUpi), name: payeeNameOf(u, party), upi: u.payeeUpi || '', tids: new Set(), targets: [], pays: [], seen: new Set() }; payees.push(g); }
+        if (!g.seen.has(u.id)) { g.seen.add(u.id); g.pays.push({ u, here: true }); }
+      });
+      // payments from other batches that were counted against these targets (e.g. an earlier advance)
+      (party.upiHisab || []).forEach(u => {
+        if (u.batchId === batchObj.id || !u.allocatedTargetId) return;
+        const g = payees.find(x => x.tids.has(u.allocatedTargetId));
+        if (g && !g.seen.has(u.id)) { g.seen.add(u.id); g.pays.push({ u, here: false }); }
+      });
+      // pieces of one split payment (target part + advance part) are shown as one payment
+      const baseId = id => String(id).replace(/(-[AR][0-9a-z]{4,}\d*)+$/, '');
+      const isAdvNote = u => /\[Advance (finalized|from)/.test(String(u.note || ''));
+      payees.forEach(g => {
+        const m = new Map();
+        g.pays.forEach(p => {
+          const k = baseId(p.u.id) + '|' + (p.u.utr || '') + '|' + p.u.date;
+          const amt = Number(p.u.amount) || 0;
+          const adv = isAdvNote(p.u) ? amt : 0;
+          if (!m.has(k)) m.set(k, { u: p.u, here: p.here, amount: amt, adv, hereAmt: p.here ? amt : 0 });
+          else { const x = m.get(k); x.amount += amt; x.adv += adv; x.here = x.here || p.here; x.hereAmt += p.here ? amt : 0; if (!isRealPhoto(x.u.proofImg) && isRealPhoto(p.u.proofImg)) x.u = p.u; }
+        });
+        g.pays = [...m.values()];
+      });
+      const firstDate = g => [...g.targets.map(t => t.date), ...g.pays.map(p => p.u.date)].filter(Boolean).sort()[0] || '';
+      payees.sort((a, b) => String(firstDate(a)).localeCompare(String(firstDate(b))) || a.name.localeCompare(b.name));
+      const palette = ['#4f46e5', '#0891b2', '#7c3aed', '#059669', '#db2777', '#d97706', '#2563eb', '#0d9488'];
+      const TD = 'border:1px solid #e2e8f0;padding:6px 8px;vertical-align:top;';
+      const totals = { target: 0, paid: 0, excess: 0, pending: 0, advance: 0, direct: 0, payees: payees.length, withTarget: 0 };
+      payees.forEach(g => {
+        const t = g.targets.reduce((a, x) => a + x.amount, 0), pd = g.pays.reduce((a, x) => a + x.amount, 0), adv = g.pays.reduce((a, x) => a + x.adv, 0);
+        if (g.targets.length) { totals.withTarget++; totals.target += t; totals.paid += pd; if (pd > t) totals.excess += pd - t; else totals.pending += t - pd; }
+        else if (adv > 0.5) totals.advance += pd; else totals.direct += pd;
+      });
+      batchPayeeLedgersHtml.last = totals;
+      return `<div data-pdf-newpage="1" style="margin-top:22px;page-break-before:always;"><h2 style="font-size:16px;font-weight:800;margin:0 0 4px 0;">Part 3 • Payee-wise ledgers (${payees.length})</h2><div style="font-size:11px;color:#475569;margin-bottom:12px;">Each payee's targets and payments in date order. Balance = target − paid. Screenshots are shown under each ledger.</div>` + payees.map((g, gi) => {
+        const color = palette[gi % palette.length];
+        const rows = [
+          ...g.targets.map(t => ({ kind: 'T', date: t.date, amount: t.amount })),
+          ...g.pays.map(p => ({ kind: 'P', date: p.u.date, amount: p.amount, adv: p.adv, u: p.u, here: p.here }))
+        ].sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.kind === 'T' ? -1 : 1));
+        const totT = g.targets.reduce((a, t) => a + t.amount, 0);
+        const totP = g.pays.reduce((a, p) => a + p.amount, 0);
+        const totHere = g.pays.reduce((a, p) => a + p.hereAmt, 0);
+        const totAdv = g.pays.reduce((a, p) => a + p.adv, 0);
+        let bal = 0, n = 0;
+        const photos = [];
+        const body = rows.map(r => {
+          if (r.kind === 'T') {
+            bal += r.amount;
+            return `<tr style="background:${color}0f;"><td style="${TD}"></td><td style="${TD}white-space:nowrap;font-weight:700;">${escapeHTML(formatShortDate(r.date))}</td><td style="${TD}"><strong>🎯 Target given</strong></td><td style="${TD}text-align:right;font-weight:800;">${formatINR(r.amount)}</td><td style="${TD}text-align:right;color:#cbd5e1;">—</td><td style="${TD}text-align:right;font-weight:800;">${formatINR(bal)}</td><td style="${TD}"></td></tr>`;
+          }
+          const u = r.u;
+          bal -= r.amount; n++;
+          const note = String(u.note || '');
+          const tag = r.adv > 0.5 ? `<br><span style="font-size:10px;font-weight:800;color:#7c3aed;">💰 ${r.adv < r.amount - 0.5 ? formatINR(r.adv) + ' of this is advance' : 'Advance'}</span>` : '';
+          const other = r.here ? '' : `<br><span style="font-size:10px;font-weight:800;color:#0369a1;">from ${escapeHTML(u.batchId || 'earlier')}</span>`;
+          const p = proofIdx.get(u.id);
+          let proof = '<span style="color:#94a3b8;">—</span>';
+          if (p) { if (withShots) photos.push({ ...p, amount: r.amount }); proof = `<span style="display:inline-block;padding:2px 8px;border-radius:6px;background:${color};color:#fff;font-size:10px;font-weight:700;">📷 #${photos.length || p.idx + 1}</span>`; }
+          return `<tr><td style="${TD}">${n}</td><td style="${TD}white-space:nowrap;">${escapeHTML(formatShortDate(u.date))}</td><td style="${TD}">Paid • ${escapeHTML(u.appMode || 'UPI')}<br><span style="font-size:10px;color:#475569;">UTR ${escapeHTML(u.utr || '—')}</span>${tag}${other}</td><td style="${TD}text-align:right;color:#cbd5e1;">—</td><td style="${TD}text-align:right;font-weight:700;">${formatINR(r.amount)}</td><td style="${TD}text-align:right;font-weight:800;color:${bal < 0 ? '#d97706' : bal > 0 ? '#e11d48' : '#059669'};">${bal < 0 ? '+' + formatINR(-bal) + ' extra' : formatINR(bal)}</td><td style="${TD}text-align:center;">${proof}</td></tr>`;
+        }).join('');
+        const diff = totP - totT;
+        const status = !g.targets.length ? (totAdv > 0.5 ? `<span style="color:#7c3aed;">${formatINR(totAdv)} advance — remembered for the next target</span>` : '<span style="color:#475569;">Direct payment (no target)</span>')
+          : diff < -0.5 ? `<span style="color:#e11d48;">${formatINR(-diff)} pending</span>`
+          : diff > 0.5 ? `<span style="color:#d97706;">+${formatINR(diff)} extra — remembered as advance</span>` : '<span style="color:#059669;">Fully paid ✓</span>';
+        return `<div data-pdf-keep="1" style="border:2px solid ${color}33;border-radius:14px;overflow:hidden;margin-bottom:16px;page-break-inside:auto;">
+          <div data-pdf-keepnext="1" style="background:${color};color:#fff;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+            <div><div style="font-size:14px;font-weight:800;">${gi + 1}. ${escapeHTML(g.name)}</div>${g.upi && !/^(na|n\/a|nil|-)$/i.test(String(g.upi).trim()) ? `<div style="font-size:11px;opacity:0.9;">${escapeHTML(g.upi)}</div>` : ''}</div>
+            <div style="font-size:11px;font-weight:700;text-align:right;">${g.targets.length ? 'Target: ' + formatINR(totT) + ' • ' : ''}Paid: ${formatINR(totP)}${totHere !== totP ? `<br>In this batch: ${formatINR(totHere)}` : ''}</div>
+          </div>
+          <div style="padding:10px 12px;">
+            <div data-pdf-keepnext="1" style="font-size:12px;font-weight:800;margin-bottom:8px;">Balance: ${status}</div>
+            <table style="width:100%;border-collapse:collapse;font-size:11px;table-layout:fixed;">
+              <colgroup><col style="width:5%"><col style="width:13%"><col style="width:30%"><col style="width:13%"><col style="width:13%"><col style="width:15%"><col style="width:11%"></colgroup>
+              <thead><tr style="background:${color}14;"><th style="${TD}text-align:left;">#</th><th style="${TD}text-align:left;">Date</th><th style="${TD}text-align:left;">Particulars</th><th style="${TD}text-align:right;">Target</th><th style="${TD}text-align:right;">Paid</th><th style="${TD}text-align:right;">Balance to pay</th><th style="${TD}">Proof</th></tr></thead>
+              <tbody>${body}<tr style="background:#f8fafc;font-weight:800;"><td colspan="3" style="${TD}text-align:right;">Total</td><td style="${TD}text-align:right;">${formatINR(totT)}</td><td style="${TD}text-align:right;">${formatINR(totP)}</td><td style="${TD}text-align:right;">${diff > 0.5 ? '+' + formatINR(diff) + ' extra' : formatINR(Math.max(0, -diff))}</td><td style="${TD}"></td></tr></tbody>
+            </table>
+            ${pdfProofGrid(photos, photos.length ? '📎 Screenshots of ' + g.name + ' (' + photos.length + ')' : '')}
+          </div>
+        </div>`;
+      }).join('') + '</div>';
+    }
+
     function renderUpiFinalizedBatchPDF(batchTarget, customMsg, attachScreenshots) {
       const party = getActiveParty();
       const pr = batchTarget === 'OPEN' ? reconRange() : null;
       const entries = (party.upiHisab || []).filter(u => batchTarget !== 'OPEN' ? u.batchId === batchTarget : (u.status === 'OPEN' && (!pr || inRange(u.date, pr.from, pr.to))))
         .sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const tbl = buildUpiStatementTable(entries, party, false);
+      if (batchTarget !== 'OPEN') {
+        const bo = (party.finalizedBatches || []).find(b => b.id === batchTarget);
+        const tids = new Set(); ((bo && bo.targetSnapshot) || []).forEach(t => (t.tids || [t.targetId]).forEach(id => id && tids.add(id)));
+        (party.upiHisab || []).filter(u => u.batchId !== batchTarget && tids.has(u.allocatedTargetId)).forEach(u => stmtProofCell(u, payeeNameOf(u, party)));
+      }
       const withPhotos = entries.filter(u => u.proofImg && !String(u.proofImg).startsWith('data:image/svg+xml'));
       const batchObj = batchTarget !== 'OPEN' ? (party.finalizedBatches || []).find(b => b.id === batchTarget) : null;
       const snap = batchObj
@@ -4837,6 +4946,21 @@ function dailyBackup() {
         <table style="width:100%;border-collapse:collapse;font-size:11px;"><thead><tr style="background:#ede9fe;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Payee</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:left;">Target dates</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Target</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Paid</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">Balance</th></tr></thead><tbody>
         ${snap.map(t => { const d = (Number(t.paidAmount) || 0) - (Number(t.targetAmount) || 0); return `<tr><td style="border:1px solid #cbd5e1;padding:6px;"><strong>${escapeHTML(realName(t.name) || t.name)}</strong></td><td style="border:1px solid #cbd5e1;padding:6px;">${t.dates.map(x => escapeHTML(formatShortDate(x.date)) + ' — ' + formatINR(x.amount)).join('<br>')}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;">${formatINR(t.targetAmount)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:800;color:#1d4ed8;">${formatINR(t.paidAmount)}</td><td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:800;color:${d < 0 ? '#e11d48' : d > 0 ? '#d97706' : '#059669'};">${d < 0 ? formatINR(-d) + ' pending' : d > 0 ? '+' + formatINR(d) + ' extra' : 'Exact ✓'}</td></tr>`; }).join('')}
         </tbody></table></div>` : '';
+      const ledgersHtml = batchObj ? batchPayeeLedgersHtml(party, entries, batchObj, attachScreenshots) : '';
+      const T = batchObj ? batchPayeeLedgersHtml.last : null;
+      const batchTotal = entries.reduce((a, u) => a + (Number(u.amount) || 0), 0);
+      const card = (label, val, bg, bd, fg, sub) => `<div style="padding:12px;border-radius:12px;background:${bg};border:1px solid ${bd};"><div style="font-size:10px;font-weight:800;color:${fg};text-transform:uppercase;letter-spacing:0.04em;">${label}</div><div style="font-size:18px;font-weight:800;color:${fg};margin-top:2px;">${val}</div>${sub ? `<div style="font-size:10px;color:#475569;margin-top:2px;">${sub}</div>` : ''}</div>`;
+      const summaryHtml = T ? `<div style="margin-bottom:14px;">
+          <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Part 1 • Summary</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+            ${card('Total target assigned', formatINR(T.target), '#ede9fe', '#c4b5fd', '#5b21b6', `${T.withTarget} payee${T.withTarget === 1 ? '' : 's'} with targets`)}
+            ${card('Payment made against targets', formatINR(T.paid), '#ecfdf5', '#a7f3d0', '#047857', '')}
+            ${T.pending > 0.5 ? card('Pending to pay', formatINR(T.pending), '#fff1f2', '#fecdd3', '#be123c', 'target not yet fully paid') : card('Targets', 'All sorted ✓', '#ecfdf5', '#a7f3d0', '#047857', 'every target fully paid')}
+            ${card('Excess payment made', formatINR(T.excess + T.advance), '#fffbeb', '#fde68a', '#b45309', 'remembered as advance for next target')}
+            ${card('Direct payments (no target)', formatINR(T.direct), '#f8fafc', '#cbd5e1', '#334155', '')}
+            ${card('Total payment in this hisab', formatINR(batchTotal), '#0f172a', '#0f172a', '#ffffff', `${entries.length} payment entries`)}
+          </div>
+        </div>` : '';
       document.getElementById('pdfPrintArea').innerHTML = `
         <div style="color:#0f172a;">
           <div style="border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:14px;">
@@ -4844,9 +4968,11 @@ function dailyBackup() {
             <h1 style="font-size:20px;font-weight:800;margin:4px 0 0 0;">${escapeHTML(party.name)}</h1>
             <div style="font-size:12px;color:#475569;margin-top:4px;">${escapeHTML(customMsg)}</div>
           </div>
+          ${summaryHtml}
           ${snapHtml}
-          ${tbl.html}
-          ${attachScreenshots && withPhotos.length ? proofAppendixHtml() : ''}
+          <div ${batchObj ? 'data-pdf-newpage="1" ' : ''}style="${batchObj ? 'page-break-before:always;' : ''}"><h2 style="font-size:16px;font-weight:800;margin:0 0 8px 0;">${batchObj ? 'Part 2 • ' : ''}Date-wise payment statement (${entries.length})</h2>
+          ${tbl.html}</div>
+          ${batchObj ? ledgersHtml : (attachScreenshots && withPhotos.length ? proofAppendixHtml() : '')}
         </div>`;
       window.openModal('pdfModal');
     }
